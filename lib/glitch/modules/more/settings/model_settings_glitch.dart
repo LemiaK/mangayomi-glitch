@@ -54,7 +54,7 @@ class ModelSettingsScreenGlitch extends ConsumerWidget {
     ];
     Widget row(MangaUpscaleModeGlitch mode) => ModelDownloadRowGlitch(
       id: mode.nativeMode,
-      label: mode.label(ko),
+      label: mode.title(ko),
       description: mangaUpscaleModelSubtitleGlitch(mode, ko),
       bundled: store.isBundled(mode.nativeMode),
       selectionStatus: mode == selected ? (ko ? '선택됨' : 'Selected') : null,
@@ -74,7 +74,7 @@ class ModelSettingsScreenGlitch extends ConsumerWidget {
               title: ko ? '현재 선택된 모델' : 'Selected model',
               children: [
                 ShioriSettingRow(
-                  title: selected.label(ko),
+                  title: selected.title(ko),
                   subtitle: ko ? '다운로드 불필요' : 'No download needed',
                 ),
               ],

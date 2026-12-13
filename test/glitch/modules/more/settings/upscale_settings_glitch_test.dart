@@ -70,7 +70,7 @@ void main() {
 
     for (final mode in models) {
       final choice = find.ancestor(
-        of: find.text(mode.label(false)),
+        of: find.text(mode.title(false)),
         matching: find.byType(ListTile),
       );
       final subtitle = tester.widget<ListTile>(choice).subtitle;

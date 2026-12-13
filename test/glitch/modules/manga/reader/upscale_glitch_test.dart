@@ -683,7 +683,7 @@ void main() {
         expect(mode.localOnly, isTrue);
         expect(MangaUpscaleModeGlitch.onAssistant, isNot(contains(mode)));
       }
-      expect(MangaUpscaleModeGlitch.parse('remote').label(true), '글리치 어시스턴트');
+      expect(MangaUpscaleModeGlitch.parse('remote').title(true), '글리치 어시스턴트');
       const server = RemoteUpscaleConfigGlitch(enabled: true, url: 'http://s');
       // A picked model wins over the server model, which serves only the
       // legacy "Glitch Assistant" choice.
@@ -734,11 +734,11 @@ void main() {
         MangaUpscaleModeGlitch.off,
       );
       expect(
-        MangaUpscaleModeGlitch.parse('illustrationjanai').label(true),
+        MangaUpscaleModeGlitch.parse('illustrationjanai').title(true),
         'JaNai',
       );
       expect(
-        MangaUpscaleModeGlitch.parse('realesrgan').label(false),
+        MangaUpscaleModeGlitch.parse('realesrgan').title(false),
         'Real-ESRGAN',
       );
     },
@@ -1346,7 +1346,7 @@ void main() {
       expect(find.text('Fallin Soft'), findsOneWidget);
       await tester.ensureVisible(find.text('ArtCNN C4F32'));
     }
-    await tester.tap(find.text(localMode.label(false)));
+    await tester.tap(find.text(localMode.title(false)));
     await tester.pumpAndSettle();
     expect(container.read(mangaUpscaleProviderGlitch).requireValue, localMode);
     // The Assistant keeps a model it can run and offers only its models.

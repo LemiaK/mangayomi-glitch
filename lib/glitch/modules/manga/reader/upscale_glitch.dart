@@ -135,7 +135,7 @@ class MangaUpscaleTileGlitch extends ConsumerWidget {
                     !available.contains(model)
                 ? _downloadHint(ko)
                 : null,
-            trailing: Text(model.label(ko)),
+            trailing: Text(model.title(ko)),
             onTap: !setting.hasValue
                 ? null
                 : () async {
@@ -148,7 +148,7 @@ class MangaUpscaleTileGlitch extends ConsumerWidget {
                             for (final mode in choices)
                               ShioriChoice(
                                 mode,
-                                mode.label(ko),
+                                mode.title(ko),
                                 subtitle: mangaUpscaleModelSubtitleGlitch(
                                   mode,
                                   ko,
@@ -183,7 +183,7 @@ class MangaUpscaleTileGlitch extends ConsumerWidget {
         ? null
         : globalUpscaleModelGlitch(requested, remote);
     final own = override.value;
-    final label = (mode ?? MangaUpscaleModeGlitch.off).label(ko);
+    final label = (mode ?? MangaUpscaleModeGlitch.off).title(ko);
     return ShioriSettingRow(
       title: title,
       subtitle:
@@ -208,7 +208,7 @@ class MangaUpscaleTileGlitch extends ConsumerWidget {
                   for (final mode in [MangaUpscaleModeGlitch.off, ...choices])
                     ShioriChoice(
                       mode.name,
-                      mode.label(ko),
+                      mode.title(ko),
                       subtitle: mangaUpscaleModelSubtitleGlitch(mode, ko),
                     ),
                 ],
@@ -600,7 +600,7 @@ class _MangaUpscaleGlitchState extends ConsumerState<MangaUpscaleGlitch>
               ko ? '원본 · 원격 업스케일 필요' : 'Original · Remote upscale required',
             _ => ko ? '원본 · 보정 실패' : 'Original · Enhancement failed',
           }
-        : RemoteUpscaleConfigStoreGlitch.current.modelOr(mode).label(ko);
+        : RemoteUpscaleConfigStoreGlitch.current.modelOr(mode).title(ko);
     final stage = _downloaded || (_enhanced != null ? _shown : _readySync())
         ? UpscaleStageGlitch.ready
         : _failure != null

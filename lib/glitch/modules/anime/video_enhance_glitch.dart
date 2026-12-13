@@ -4,6 +4,7 @@ import 'package:mangayomi/glitch/providers/video_enhance_glitch.dart';
 export 'package:mangayomi/glitch/providers/video_enhance_glitch.dart';
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
@@ -12,6 +13,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+// ignore: implementation_imports
+import 'package:media_kit_video/src/video_controller/android_video_controller/android_video_controller.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:mangayomi/glitch/utils/toast_glitch.dart';
 
@@ -75,6 +78,50 @@ String videoDelayForGlitch(double fps, {required bool enabled}) =>
   return on && w > 0 && h > 0 && w <= 2048 && h <= 2048 ? (w * 2, h * 2) : null;
 }
 
+(int, int)? androidSurfaceSizeGlitch(
+  VideoParams params,
+  Rect? surface, {
+  required bool on,
+}) {
+  final twice = shaderOutputSizeGlitch(params, on: true);
+  if (twice == null || surface == null || surface.width <= 1) return null;
+  final w = on ? twice.$1 : twice.$1 ~/ 2;
+  final h = on ? twice.$2 : twice.$2 ~/ 2;
+  return surface.width.toInt() == w && surface.height.toInt() == h
+      ? null
+      : (w, h);
+}
+
+const _placeboTexGlitch = [
+  '#undef HOOKED_tex',
+  '#define HOOKED_tex(pos) (HOOKED_mul * vec4(textureLod(HOOKED_raw, pos, 0.0)))',
+  '#undef HOOKED_texOff',
+  '#define HOOKED_texOff(off) (HOOKED_tex(HOOKED_pos + HOOKED_pt * vec2(off)))',
+  '#ifdef HOOKED_gather',
+  '#undef HOOKED_gather',
+  '#define HOOKED_gather(pos, c) (HOOKED_mul * vec4(textureGather(HOOKED_raw, pos, c)))',
+  '#endif',
+];
+
+const ownShadersGlitch = ['ArtCNN_C4F16_v1.1.0.glsl'];
+
+String placeboShaderGlitch(String source) {
+  final out = <String>[];
+  var hook = false;
+  for (final line in source.split('\n')) {
+    if (line.startsWith('//!')) {
+      hook = hook || line.startsWith('//!HOOK');
+    } else if (hook) {
+      hook = false;
+      for (final name in const ['HOOKED', 'MAIN']) {
+        out.addAll(_placeboTexGlitch.map((l) => l.replaceAll('HOOKED', name)));
+      }
+    }
+    out.add(line);
+  }
+  return out.join('\n');
+}
+
 bool sameShaderListGlitch(String a, String b) {
   List<String> items(String v) => v
       .split(RegExp(r'[:;,]'))
@@ -129,6 +176,7 @@ class VideoEnhanceRuntimeGlitch {
       }
     }, fireImmediately: true);
     _paramsSub = player.stream.videoParams.listen((_) => _syncSize());
+    if (Platform.isAndroid) controller?.rect.addListener(_syncSize);
   }
 
   static const channel = MethodChannel('com.alexmercerind/media_kit_video');
@@ -174,8 +222,41 @@ class VideoEnhanceRuntimeGlitch {
       on: _lockedShaders.isNotEmpty,
     );
     try {
+      if (Platform.isAndroid) return await _syncAndroidSize();
       await controller?.setSize(width: size?.$1, height: size?.$2);
     } catch (_) {}
+  }
+
+  AndroidVideoController? _android;
+
+  Future<void> _syncAndroidSize() async {
+    final platform = await controller?.platform.future;
+    if (platform is! AndroidVideoController || _closed) return;
+    _android = platform;
+    final params = player.state.videoParams;
+    final rect = platform.rect.value;
+    final on =
+        shaderOutputSizeGlitch(params, on: _lockedShaders.isNotEmpty) != null;
+    if (on &&
+        (rect?.width ?? 0) > 1 &&
+        platform.videoParamsSubscription?.isPaused == false) {
+      platform.videoParamsSubscription?.pause();
+    }
+    final size = androidSurfaceSizeGlitch(params, rect, on: on);
+    if (size != null) {
+      final handle = '${await _native.handle}';
+      await platform.lock.synchronized(() async {
+        await platform.setProperty('vo', 'null');
+        await channel.invokeMethod('VideoOutputManager.SetSurfaceSize', {
+          'handle': handle,
+          'width': '${size.$1}',
+          'height': '${size.$2}',
+        });
+      });
+    }
+    if (!on && platform.videoParamsSubscription?.isPaused == true) {
+      platform.videoParamsSubscription?.resume();
+    }
   }
 
   Future<void> _warnInactiveUpscale(VideoUpscaleModeGlitch mode) async {
@@ -357,8 +438,12 @@ class VideoEnhanceRuntimeGlitch {
     final on = mode != VideoUpscaleModeGlitch.off;
     final output = (await controller?.platform.future)?.configuration;
     _hardware = output?.enableHardwareAcceleration ?? false;
-    final renders =
-        mode != VideoUpscaleModeGlitch.artcnn || output?.vo == 'gpu-next';
+    final next = output?.vo == 'gpu-next';
+    final renders = mode.renders(gpuNext: next);
+    final decoded =
+        !mode.planar ||
+        !Platform.isAndroid ||
+        output?.hwdec == planarHwdecGlitch;
     if (on && !_shaderLocked) {
       _savedShaders = await _native.getProperty('glsl-shaders');
       _shaderLocked = true;
@@ -378,17 +463,19 @@ class VideoEnhanceRuntimeGlitch {
       }
     }
     if (on) {
-      _lockedShaders = mode.native.isNotEmpty || !_hardware || !renders
+      _lockedShaders =
+          mode.native.isNotEmpty || !_hardware || !renders || !decoded
           ? ''
-          : await _shaderChain(mode);
-      if (mode.native.isNotEmpty
-          ? _nativeUpscale.isEmpty
-          : _lockedShaders.isEmpty) {
-        if (mode.native.isNotEmpty || (_hardware && !renders)) {
+          : await _shaderChain(mode, next);
+      if (renders &&
+          (mode.native.isNotEmpty
+              ? _nativeUpscale.isEmpty
+              : _lockedShaders.isEmpty)) {
+        if (mode.native.isNotEmpty) {
           _unavailable(mode.title(_ko));
-        } else if (!_hardware) {
+        } else if (!_hardware || !decoded) {
           botToast(
-            Platform.isAndroid || Platform.isWindows
+            !_hardware && (Platform.isAndroid || Platform.isWindows)
                 ? _ko
                       ? '${mode.title(_ko)}는 하드웨어 가속을 켜야 적용됩니다.'
                       : '${mode.title(_ko)} needs hardware acceleration.'
@@ -415,11 +502,11 @@ class VideoEnhanceRuntimeGlitch {
     await _syncSize();
   }
 
-  static Future<Directory>? _shaderDir;
+  static final _shaderDirs = <bool, Future<Directory>>{};
 
-  static Future<Directory> _extractShaders() async {
+  static Future<Directory> _extractShaders(bool placebo) async {
     final dir = Directory(
-      '${(await getApplicationSupportDirectory()).path}/glitch_shaders',
+      '${(await getApplicationSupportDirectory()).path}/glitch_shaders${placebo ? '_placebo' : ''}',
     );
     await dir.create(recursive: true);
     final bytes = await rootBundle.load('assets/mangayomi_mpv.zip');
@@ -431,19 +518,30 @@ class VideoEnhanceRuntimeGlitch {
         continue;
       }
       final target = File('${dir.path}/${file.name.substring(8)}');
-      if (!target.existsSync()) await target.writeAsBytes(file.content);
+      if (target.existsSync()) continue;
+      final bytes = file.content as List<int>;
+      await target.writeAsBytes(
+        placebo ? utf8.encode(placeboShaderGlitch(utf8.decode(bytes))) : bytes,
+      );
+    }
+    for (final name in ownShadersGlitch) {
+      final target = File('${dir.path}/$name');
+      if (target.existsSync()) continue;
+      await target.writeAsString(
+        await rootBundle.loadString('assets/video_shaders_glitch/$name'),
+      );
     }
     return dir;
   }
 
-  Future<String> _shaderChain(VideoUpscaleModeGlitch mode) async {
+  Future<String> _shaderChain(VideoUpscaleModeGlitch mode, bool placebo) async {
     final names = mode.shaders(mobile: _mobile);
     if (names.isEmpty) return '';
     final Directory dir;
     try {
-      dir = await (_shaderDir ??= _extractShaders());
+      dir = await (_shaderDirs[placebo] ??= _extractShaders(placebo));
     } catch (_) {
-      _shaderDir = null;
+      _shaderDirs.remove(placebo);
       return '';
     }
     final files = names.map((name) => File('${dir.path}/$name')).toList();
@@ -529,6 +627,10 @@ class VideoEnhanceRuntimeGlitch {
 
   void close() {
     _closed = true;
+    controller?.rect.removeListener(_syncSize);
+    if (_android?.videoParamsSubscription?.isPaused == true) {
+      unawaited(_android?.videoParamsSubscription?.cancel());
+    }
     _paramsSub?.cancel();
     for (final sub in _subs) {
       sub.close();

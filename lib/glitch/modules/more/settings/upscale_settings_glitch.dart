@@ -23,7 +23,7 @@ String? upscaleSummaryGlitch(WidgetRef ref, bool ko) {
   return [
     upscaleProcessorLabelGlitch(processor, ko),
     if (processor != UpscaleProcessorGlitch.off)
-      globalUpscaleModelGlitch(global, remote).label(ko),
+      globalUpscaleModelGlitch(global, remote).title(ko),
   ].join(' · ');
 }
 

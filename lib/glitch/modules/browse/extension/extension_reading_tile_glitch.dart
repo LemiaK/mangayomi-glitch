@@ -77,14 +77,12 @@ class ExtensionReadingTileGlitch extends ConsumerWidget {
                   MangaUpscaleModeGlitch.off,
                   ...ref.watch(upscaleModelChoicesProviderGlitch),
                 ],
-                label: (mode, ko) => mode.label(ko),
               )
             else if (source.itemType == ItemType.anime)
               ExtensionUpscaleTileGlitch(
                 sourceId: source.id!,
                 provider: extensionVideoUpscaleProviderGlitch,
-                choices: VideoUpscaleModeGlitch.choices(),
-                label: (mode, ko) => mode.title(ko),
+                choices: ref.watch(videoUpscaleChoicesProviderGlitch),
               ),
             if (exit) ExtensionExitTileGlitch(sourceId: source.id!),
           ],

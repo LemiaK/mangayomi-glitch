@@ -47,7 +47,7 @@ class DownloadUpscaleTileGlitch extends ConsumerWidget {
     String label(MangaUpscaleModeGlitch mode) =>
         mode == MangaUpscaleModeGlitch.off
         ? (ko ? '끔' : 'Off')
-        : mode.label(ko);
+        : mode.title(ko);
     final setting = ref.watch(downloadUpscaleProviderGlitch);
     return ShioriSettingRow(
       title: title,

@@ -138,7 +138,7 @@ class _UpscaleLogRow extends StatelessWidget {
     final mode = MangaUpscaleModeGlitch.fromNative(entry.mode);
     final model = mode == MangaUpscaleModeGlitch.off
         ? (ko ? '알 수 없는 모델' : 'Unknown model')
-        : mode.label(ko);
+        : mode.title(ko);
     final backend = switch (entry.backend) {
       'assistant' => ko ? '글리치 어시스턴트' : 'Glitch Assistant',
       'npu' => 'NPU',
@@ -177,7 +177,7 @@ class _UpscaleLogRow extends StatelessWidget {
           '$backend · ${entry.elapsed.inMilliseconds} ms',
           timestamp,
           if (requested != mode && requested.nativeMode > 0)
-            '${ko ? '요청한 모델' : 'Requested model'} · ${requested.label(ko)}',
+            '${ko ? '요청한 모델' : 'Requested model'} · ${requested.title(ko)}',
           ?reason,
         ].join('\n'),
       ),
