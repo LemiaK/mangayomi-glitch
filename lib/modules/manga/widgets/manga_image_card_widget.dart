@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
 // GLITCH
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart'; // GLITCH
 import 'package:mangayomi/glitch/modules/library/widgets/custom_cover_image_glitch.dart'; // GLITCH
@@ -330,10 +331,10 @@ Future<void> pushToMangaReaderDetail({
     }
   } else {
     final getManga = await mangaRepository.findByIdAsync(mangaId);
-    if (getManga?.favorite != true) { // GLITCH
+    if (getManga?.favorite != true || isPrivateWorkGlitch(getManga!, privateShelfIdsGlitch())) { // GLITCH
       if (context.mounted) showCategorySelectionDialog(context: context, ref: ref, itemType: getManga!.itemType, singleManga: getManga); // GLITCH
       return; // GLITCH
     } // GLITCH
-    await mangaRepository.save(getManga!..favorite = !getManga.favorite!);
+    await mangaRepository.save(getManga..favorite = !getManga.favorite!); // GLITCH
   }
 }

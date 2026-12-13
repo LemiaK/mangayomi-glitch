@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
 import 'package:mangayomi/utils/error_toast.dart'; // GLITCH
 import 'package:mangayomi/services/isolate_service.dart'; // GLITCH
 import 'package:mangayomi/glitch/services/isolate_service_glitch.dart'; // GLITCH
@@ -155,7 +156,7 @@ class _MangaHomeScreenState extends ConsumerState<MangaHomeScreen> with _BrowseM
           if (mounted) {
             setState(() {
               _libraryIndex = {};
-              for (final m in mangas.where(
+              for (final m in withoutPrivateWorksGlitch(mangas).where( // GLITCH
                 (e) => e.sourceId == null || e.sourceId == source.id,
               )) {
                 if (m.name == null) continue;

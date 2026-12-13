@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mangayomi/eval/model/m_bridge.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mangayomi/glitch/providers/private_shelf_glitch.dart';
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
+import 'package:mangayomi/glitch/utils/toast_glitch.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
@@ -124,10 +125,17 @@ class _ShelfPickerGlitchState extends ConsumerState<ShelfPickerGlitch> {
       }
     }
     final message = _savedMessage(ko);
-    if (_secret) {
-      await putOnPrivateShelfGlitch(widget.works, widget.itemType);
-    } else {
-      await putOnShelvesGlitch(widget.works, widget.itemType, _selected);
+    try {
+      if (_secret) {
+        await putOnPrivateShelfGlitch(widget.works, widget.itemType);
+      } else {
+        await putOnShelvesGlitch(widget.works, widget.itemType, _selected);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      toastSaveFailedGlitch(context);
+      return;
     }
     widget.onSaved?.call();
     if (mounted) Navigator.pop(context);
@@ -224,6 +232,20 @@ class _ShelfPickerGlitchState extends ConsumerState<ShelfPickerGlitch> {
                       ),
                       title: Text(ko ? '새 책장 만들기' : 'New shelf'),
                       onTap: _newShelf,
+                    ),
+                    ListTile(
+                      leading: const SizedBox(
+                        width: _Covers.width,
+                        child: ShioriIcon(Symbols.edit_rounded),
+                      ),
+                      title: Text(ko ? '책장 편집' : 'Edit shelves'),
+                      onTap: () {
+                        context.push(
+                          '/categories',
+                          extra: (true, widget.itemType.index),
+                        );
+                        Navigator.pop(context);
+                      },
                     ),
                   ],
                 );
