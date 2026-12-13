@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/modules/library/shelf/private_shelf_screen_glitch.dart'; // GLITCH
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -114,6 +115,8 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
       showImportLocalDialog(context, itemType);
     } else if (value == 3 && itemType == ItemType.anime) {
       addTorrent(context);
+    } else if (value == 4) { // GLITCH
+      openPrivateShelfGlitch(context, itemType); // GLITCH
     }
   }
 
@@ -262,6 +265,7 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 (l10n.open_random_entry, 1),
                 (l10n.import, 2),
                 if (itemType == ItemType.anime) (l10n.torrent_stream, 3),
+                (privateShelfTitleGlitch(context), 4), // GLITCH
               ];
               return IconButton(
                 tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
@@ -304,6 +308,7 @@ class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   icon: Symbols.podcasts_rounded,
                   onSelected: () => _onLibraryMenu(context, ref, 3, manga),
                 ),
+              ShioriMenuItem(label: privateShelfTitleGlitch(context), icon: Symbols.visibility_off_rounded, onSelected: () => _onLibraryMenu(context, ref, 4, manga)), // GLITCH
             ],
           ),
       ],
