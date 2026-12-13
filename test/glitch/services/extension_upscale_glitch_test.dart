@@ -162,7 +162,7 @@ void main() {
       );
       expect(
         row.options.map((option) => option.value),
-        type == ItemType.manga ? contains('remote') : isNot(contains('remote')),
+        isNot(contains('remote')),
       );
       await tester.runAsync(() async {
         final saved = Completer<void>();
