@@ -305,6 +305,10 @@ class _TvAnimeDetailViewState extends ConsumerState<TvAnimeDetailView> {
 
   void _toggleLibrary() {
     final model = manga;
+    if (model.favorite != true) { // GLITCH
+      showCategorySelectionDialog(context: context, ref: ref, itemType: model.itemType, singleManga: model); // GLITCH
+      return; // GLITCH
+    } // GLITCH
     model.favorite = !(model.favorite ?? false);
     model.dateAdded = model.favorite!
         ? DateTime.now().millisecondsSinceEpoch
