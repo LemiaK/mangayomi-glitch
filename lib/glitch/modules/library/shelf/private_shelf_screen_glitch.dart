@@ -93,7 +93,12 @@ class _PrivateShelfScreenGlitchState
     final passed = await _authenticate(
       context.koGlitch ? '시크릿 책장 잠금 바꾸기' : 'Change the secret shelf lock',
     );
-    if (!passed || !mounted) return;
+    if (!mounted) return;
+    if (!passed) {
+      // Whoever could not pass does not keep the open shelf either.
+      setState(() => _unlocked = false);
+      return;
+    }
     // Open already, so turning the lock on does not lock the screen at once.
     setState(() => _unlocked = true);
     await ref.read(privateShelfLockProviderGlitch.notifier).set(value);
@@ -146,7 +151,7 @@ class _PrivateShelfScreenGlitchState
               ? '시크릿 책장이 비어 있습니다'
               : 'The secret shelf is empty',
           message: context.koGlitch
-              ? '라이브러리에 추가할 때 "시크릿 책장"을 고르면 여기에 담깁니다.'
+              ? '보관함에 추가할 때 "시크릿 책장"을 고르면 여기에 담깁니다.'
               : 'Choose "Secret shelf" when adding a work to the library.',
         );
       }

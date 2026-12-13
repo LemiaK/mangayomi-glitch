@@ -12,15 +12,12 @@ import 'package:path_provider/path_provider.dart';
 export 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart';
 
 /// Whether this device has a screen lock the private shelf can be opened with.
+/// A failed check stays an error: the shelf then counts as locked, not open.
 final deviceLockAvailableProviderGlitch = FutureProvider.autoDispose<bool>((
   ref,
 ) async {
   if (Platform.isLinux) return false;
-  try {
-    return await LocalAuthentication().isDeviceSupported();
-  } catch (_) {
-    return false;
-  }
+  return LocalAuthentication().isDeviceSupported();
 });
 
 /// Whether the user wants the private shelf locked: on until they turn it off.
