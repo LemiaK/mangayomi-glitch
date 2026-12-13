@@ -111,6 +111,13 @@ class _UpscaleLogScreenGlitchState extends State<UpscaleLogScreenGlitch> {
                   if (entries.isEmpty) {
                     return ShioriSettingRow(
                       title: ko ? '저장된 로그 없음' : 'No saved logs',
+                      subtitle: _store.enabled
+                          ? (ko
+                                ? '다음 업스케일 결과부터 여기에 표시됩니다.'
+                                : 'Results appear here after the next upscale.')
+                          : (ko
+                                ? '모델 로그 기록을 켜면 결과가 저장됩니다.'
+                                : 'Turn on Record model activity to save results.'),
                       icon: Symbols.history_rounded,
                     );
                   }

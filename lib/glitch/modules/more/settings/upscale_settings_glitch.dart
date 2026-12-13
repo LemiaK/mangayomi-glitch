@@ -107,7 +107,7 @@ class UpscaleMangaSettingsGlitch extends ConsumerWidget {
               title: ko ? '업스케일 모델 관리' : 'Manage upscale models',
               subtitle: ko
                   ? '이 기기에 설치된 모델을 확인하고 추가하거나 삭제합니다.'
-                  : 'View, download, and remove models on this device.',
+                  : 'View, download, and delete models on this device.',
               icon: Symbols.deployed_code_rounded,
             ),
             GlitchSettingsLinkRowGlitch(
