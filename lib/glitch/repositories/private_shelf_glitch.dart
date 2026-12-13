@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -54,6 +55,10 @@ Future<int> createShelfGlitch(ItemType itemType, String name) async {
   return shelf.id!;
 }
 
+/// Counts the moves between shelves. A screen that filters rows of its own
+/// watches it, so a work leaves the screen the moment it is made private.
+final shelfMovesGlitch = ValueNotifier<int>(0);
+
 /// Puts [works], all of [itemType], on the shelves [shelfIds] and adds those
 /// not in the library to it.
 Future<void> putOnShelvesGlitch(
@@ -73,6 +78,7 @@ Future<void> putOnShelvesGlitch(
       ..updatedAt = now;
   }
   await mangaRepository.putAll(works);
+  shelfMovesGlitch.value++;
 }
 
 /// Moves [works], all of [itemType], to the private shelf and off every other

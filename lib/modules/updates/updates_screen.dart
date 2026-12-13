@@ -17,7 +17,7 @@ import 'package:mangayomi/modules/updates/widgets/update_chapter_list_tile_widge
 import 'package:mangayomi/modules/updates/update_errors_screen.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
 import 'package:mangayomi/glitch/modules/library/providers/private_filter_glitch.dart'; // GLITCH
-import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
+import 'package:mangayomi/glitch/providers/private_shelf_glitch.dart'; // GLITCH
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -224,6 +224,7 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
   Widget build(BuildContext context) {
     super.build(context);
     final l10n = l10nLocalizations(context)!;
+    ref.watch(shelfMovesProviderGlitch); // GLITCH
     final update = ref.watch(
       getAllUpdateStreamProvider(
         itemType: widget.itemType,
@@ -400,6 +401,7 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
 }
 
 Widget _updateNumbers(WidgetRef ref, ItemType itemType) {
+  ref.watch(shelfMovesProviderGlitch); // GLITCH
   return StreamBuilder(
     stream: updateRepository.watchUnreadByItemType(itemType),
     builder: (context, snapshot) {

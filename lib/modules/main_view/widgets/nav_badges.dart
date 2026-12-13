@@ -1,4 +1,5 @@
 import 'package:mangayomi/glitch/modules/library/providers/private_filter_glitch.dart'; // GLITCH
+import 'package:mangayomi/glitch/providers/private_shelf_glitch.dart'; // GLITCH
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
@@ -69,6 +70,7 @@ class UpdatesBadgeWidget extends ConsumerWidget {
     if (!ref.watch(showUpdatesBadgeStateProvider)) return icon;
     final hideItems = ref.watch(hideItemsStateProvider);
     final lastSeenAt = ref.watch(updatesLastSeenStateProvider);
+    ref.watch(shelfMovesProviderGlitch); // GLITCH
 
     return StreamBuilder(
       stream: updateRepository.watchUnreadExcludingHiddenItemTypes(

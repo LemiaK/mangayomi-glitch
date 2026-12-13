@@ -78,6 +78,12 @@ final authenticateProviderGlitch =
       },
     );
 
+final shelfMovesProviderGlitch = Provider<int>((ref) {
+  shelfMovesGlitch.addListener(ref.invalidateSelf);
+  ref.onDispose(() => shelfMovesGlitch.removeListener(ref.invalidateSelf));
+  return shelfMovesGlitch.value;
+});
+
 final privateWorksProviderGlitch = StreamProvider.autoDispose
     .family<List<Manga>, ItemType>(
       (ref, itemType) => watchPrivateWorksGlitch(itemType),
