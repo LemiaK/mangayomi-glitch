@@ -6,6 +6,7 @@ import 'package:mangayomi/glitch/utils/toast_glitch.dart';
 import 'package:shiori/shiori.dart';
 import 'package:mangayomi/glitch/modules/manga/reader/upscale_model_choice_glitch.dart';
 import 'package:mangayomi/glitch/services/upscale/upscale_glitch.dart';
+import 'package:mangayomi/glitch/modules/anime/video_upscale_choice_glitch.dart';
 
 class ExtensionUpscaleTileGlitch<T extends UpscaleChoiceGlitch>
     extends ConsumerWidget {
@@ -23,7 +24,7 @@ class ExtensionUpscaleTileGlitch<T extends UpscaleChoiceGlitch>
 
   String? subtitle(T mode, bool ko) => mode is MangaUpscaleModeGlitch
       ? mangaUpscaleModelSubtitleGlitch(mode, ko)
-      : null;
+      : videoChoiceSubtitleGlitch(mode, ko);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

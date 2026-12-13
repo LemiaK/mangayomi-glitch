@@ -6,9 +6,11 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/glitch/modules/anime/video_enhance_glitch.dart';
+import 'package:mangayomi/glitch/modules/anime/video_upscale_choice_glitch.dart';
 import 'package:mangayomi/glitch/modules/more/settings/settings_link_glitch.dart';
 import 'package:mangayomi/glitch/utils/duo_glitch.dart';
 import 'package:mangayomi/glitch/utils/toast_glitch.dart';
+import 'package:mangayomi/modules/more/settings/player/providers/player_decoder_state_provider.dart';
 
 class VideoEnhanceTileGlitch extends ConsumerWidget {
   const VideoEnhanceTileGlitch(this.option, {super.key});
@@ -54,26 +56,28 @@ class VideoModeTileGlitch<T extends UpscaleChoiceGlitch>
     final setting = ref.watch(provider);
     final saved = setting.asData?.value;
     final current = choices.contains(saved) ? saved! : choices.first;
-    return ShioriSettingRow(
+    // The value sits under the title, so long mode names and large text
+    // don't squeeze it.
+    return ShioriValueRow<T>(
       title: title(ko),
-      trailing: Text(current.title(ko)),
-      enabled: setting.hasValue,
-      onTap: () async {
-        final picked = await showShioriChoice<T>(
-          context,
-          title: title(ko),
-          selected: current,
-          options: [
-            for (final mode in choices) ShioriChoice(mode, mode.title(ko)),
-          ],
-        );
-        if (picked == null || picked == current) return;
-        try {
-          await ref.read(provider.notifier).set(picked);
-        } catch (_) {
-          if (context.mounted) toastSaveFailedGlitch(context);
-        }
-      },
+      value: current,
+      options: [
+        for (final mode in choices)
+          ShioriChoice(
+            mode,
+            mode.title(ko),
+            subtitle: videoChoiceSubtitleGlitch(mode, ko),
+          ),
+      ],
+      onChanged: !setting.hasValue
+          ? null
+          : (picked) async {
+              try {
+                await ref.read(provider.notifier).set(picked);
+              } catch (_) {
+                if (context.mounted) toastSaveFailedGlitch(context);
+              }
+            },
     );
   }
 }
@@ -101,12 +105,25 @@ class VideoEnhanceSectionGlitch extends StatelessWidget {
 }
 
 class VideoUpscaleTilesGlitch extends ConsumerWidget {
-  const VideoUpscaleTilesGlitch({super.key});
+  const VideoUpscaleTilesGlitch({super.key, this.platform});
+
+  /// Null means the platform the app runs on.
+  final VideoPlatformGlitch? platform;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final interpolation = VideoInterpolationModeGlitch.choices();
-    return Column(
+    final ko = context.koGlitch;
+    final needsGpuNext =
+        (platform ?? VideoPlatformGlitch.current) ==
+            VideoPlatformGlitch.android &&
+        !ref.watch(useGpuNextStateProvider);
+    return ShioriSettingsGroup(
+      footer: needsGpuNext
+          ? (ko
+                ? 'ArtCNN은 플레이어 설정에서 gpu-next를 켜면 나타납니다.'
+                : 'To see ArtCNN, turn on gpu-next in player settings.')
+          : null,
       children: [
         if (interpolation.length > 1)
           VideoModeTileGlitch(

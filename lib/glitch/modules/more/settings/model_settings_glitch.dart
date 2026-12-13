@@ -189,8 +189,9 @@ class ModelDownloadRowGlitch extends ConsumerWidget {
     final use = selectionStatus == null ? '' : '$selectionStatus · ';
     return ShioriSettingRow(
       title: title ?? label,
+      // Size and state come first: the row cuts long text off at the end.
       subtitle:
-          '${description.isEmpty ? '' : '$description\n'}$name$use${store.sizeFor(id, installed: installed).formattedFileSize()} · ${store.progress.containsKey(id)
+          '$name$use${store.sizeFor(id, installed: installed).formattedFileSize()} · ${store.progress.containsKey(id)
               ? '${(store.progress[id]! * 100).floor()}%'
               : store.preparing.contains(id)
               ? (ko ? '준비 중' : 'Preparing')
@@ -202,7 +203,7 @@ class ModelDownloadRowGlitch extends ConsumerWidget {
               ? (ko ? 'NPU로 처리해 다운로드할 필요 없음' : 'Runs on the NPU, no download needed')
               : bundled
               ? (ko ? '앱에 포함됨 · 설치 가능' : 'Included in app · ready to install')
-              : (ko ? '인터넷 다운로드 필요' : 'Internet download required')}',
+              : (ko ? '인터넷 다운로드 필요' : 'Internet download required')}${description.isEmpty ? '' : '\n$description'}',
       trailing: Tooltip(
         message: store.progress.containsKey(id)
             ? (ko ? '취소' : 'Cancel')
@@ -230,7 +231,7 @@ class ModelDownloadRowGlitch extends ConsumerWidget {
                 if (store.installedModes.contains(id)) {
                   final confirmed = await showShioriConfirm(
                     context,
-                    title: ko ? '모델 삭제' : 'Delete model',
+                    title: ko ? '$label 모델 삭제' : 'Delete $label',
                     message: ko
                         ? '$label 모델 파일을 이 기기에서 삭제합니다. 선택 설정은 유지됩니다.'
                         : 'Delete $label model files from this device. Selections are preserved.',
