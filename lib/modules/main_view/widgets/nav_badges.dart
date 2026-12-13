@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/modules/library/providers/private_filter_glitch.dart'; // GLITCH
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/updates/providers/updates_last_seen_provider.dart';
@@ -76,7 +77,7 @@ class UpdatesBadgeWidget extends ConsumerWidget {
         hideNovel: hideItems.contains("/NovelLibrary"),
       ),
       builder: (context, snapshot) {
-        final count = countNewUpdates(snapshot.data ?? const [], lastSeenAt);
+        final count = countNewUpdates(withoutPrivateRowsGlitch(snapshot.data ?? const [], (u) => u.mangaId), lastSeenAt); // GLITCH
         if (count == 0) return icon;
 
         return Badge(label: Text("$count"), child: icon);

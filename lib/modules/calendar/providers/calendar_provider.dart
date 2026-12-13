@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -9,5 +10,5 @@ Stream<List<Manga>> getCalendarStream(Ref ref, {ItemType? itemType}) async* {
     yield const [];
     return;
   }
-  yield* mangaRepository.watchCalendarFavorites(itemType);
+  yield* mangaRepository.watchCalendarFavorites(itemType).map(withoutPrivateWorksGlitch); // GLITCH
 }

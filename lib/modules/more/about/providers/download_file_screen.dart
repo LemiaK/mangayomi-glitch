@@ -2,6 +2,8 @@ import 'package:mangayomi/glitch/utils/widget_wrap_glitch.dart'; // GLITCH
 import '../../../../glitch/modules/more/about/providers/desktop_update_dialog_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/services/shared_storage_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/services/http/download_stream_glitch.dart'; // GLITCH
+import 'package:mangayomi/glitch/modules/more/about/providers/update_snooze_glitch.dart'; // GLITCH
+import 'package:mangayomi/glitch/modules/more/about/providers/not_today_button_glitch.dart'; // GLITCH
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -25,11 +27,12 @@ import 'package:mangayomi/utils/error_toast.dart';
 
 /// Offers [update]. A tap beside the dialog does not close it: that would
 /// stop a download running in it.
-Future<void> showUpdateDialog(BuildContext context, UpdateInfo update) {
+Future<void> showUpdateDialog(BuildContext context, UpdateInfo update, {bool automatic = false}) async { // GLITCH
+  if (!await showsUpdatePromptGlitch(automatic: automatic) || !context.mounted) return; // GLITCH
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => DownloadFileScreen(updateAvailable: update),
+    builder: (_) => DownloadFileScreen(updateAvailable: update, automatic: automatic), // GLITCH
   );
 }
 
@@ -43,10 +46,13 @@ class DownloadFileScreen extends ConsumerStatefulWidget {
   @visibleForTesting
   final List<String>? androidAbis;
 
+  final bool automatic; // GLITCH
+
   const DownloadFileScreen({
     required this.updateAvailable,
     this.currentVersion,
     this.androidAbis,
+    this.automatic = false, // GLITCH
     super.key,
   });
 
@@ -125,7 +131,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.currentVersion == null && (Platform.isMacOS || Platform.isWindows)) return DesktopUpdateDialogGlitch(version: widget.updateAvailable.version); // GLITCH
+    if (widget.currentVersion == null && (Platform.isMacOS || Platform.isWindows)) return DesktopUpdateDialogGlitch(version: widget.updateAvailable.version, automatic: widget.automatic); // GLITCH
     final l10n = l10nLocalizations(context)!;
     final update = widget.updateAvailable;
     final notes = _notes(context, update.notes);
@@ -157,6 +163,7 @@ class _DownloadFileScreenState extends ConsumerState<DownloadFileScreen> {
             : content(Flexible(child: notes)),
       ),
       actions: [
+        if (widget.automatic && !_isDownloading) const NotTodayButtonGlitch(), // GLITCH
         ShioriButton.quiet(
           label: _isDownloading ? l10n.cancel : l10n.update_later,
           onPressed: () async {

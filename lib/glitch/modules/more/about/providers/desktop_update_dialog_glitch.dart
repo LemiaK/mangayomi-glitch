@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/modules/more/about/providers/not_today_button_glitch.dart';
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
 import 'package:shiori/shiori.dart';
 
@@ -12,7 +13,12 @@ import 'package:window_manager/window_manager.dart';
 
 class DesktopUpdateDialogGlitch extends StatefulWidget {
   final String version;
-  const DesktopUpdateDialogGlitch({super.key, required this.version});
+  final bool automatic;
+  const DesktopUpdateDialogGlitch({
+    super.key,
+    required this.version,
+    this.automatic = false,
+  });
 
   @override
   State<DesktopUpdateDialogGlitch> createState() =>
@@ -173,6 +179,8 @@ class _DesktopUpdateDialogGlitchState extends State<DesktopUpdateDialogGlitch> {
               ),
               label: tr('다운로드 페이지', 'Download page'),
             ),
+          if (widget.automatic && !_busy && !_installing)
+            const NotTodayButtonGlitch(),
           ShioriButton.quiet(
             onPressed: _installing ? null : () => Navigator.pop(context),
             label: tr('취소', 'Cancel'),

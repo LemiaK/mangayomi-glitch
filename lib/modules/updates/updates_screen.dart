@@ -16,6 +16,8 @@ import 'package:mangayomi/modules/updates/widgets/series_updates.dart';
 import 'package:mangayomi/modules/updates/widgets/update_chapter_list_tile_widget.dart';
 import 'package:mangayomi/modules/updates/update_errors_screen.dart';
 import 'package:mangayomi/services/update_errors_provider.dart';
+import 'package:mangayomi/glitch/modules/library/providers/private_filter_glitch.dart'; // GLITCH
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
 import 'package:mangayomi/modules/history/providers/isar_providers.dart';
 import 'package:mangayomi/modules/library/widgets/library_update_runner.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
@@ -245,7 +247,7 @@ class _UpdateTabState extends ConsumerState<UpdateTab>
                 .toSet()
                 .toList();
             final mangaById = {
-              for (final m in mangaRepository.getAllByIds(mangaIds).nonNulls)
+              for (final m in withoutPrivateWorksGlitch(mangaRepository.getAllByIds(mangaIds).nonNulls.toList())) // GLITCH
                 m.id!: m,
             };
 
@@ -401,7 +403,7 @@ Widget _updateNumbers(WidgetRef ref, ItemType itemType) {
   return StreamBuilder(
     stream: updateRepository.watchUnreadByItemType(itemType),
     builder: (context, snapshot) {
-      final count = snapshot.data?.length ?? 0;
+      final count = withoutPrivateRowsGlitch(snapshot.data ?? const [], (u) => u.mangaId).length; // GLITCH
       if (count == 0) return const SizedBox.shrink();
       // The gap lives here so a tab with no badge keeps no trailing space.
       return Padding(

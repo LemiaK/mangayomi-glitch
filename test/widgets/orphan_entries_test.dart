@@ -9,6 +9,7 @@ import 'package:isar_community/isar.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/main.dart';
+import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/download.dart';
 import 'package:mangayomi/models/history.dart';
@@ -58,6 +59,7 @@ void main() {
     isar = await Isar.open(
       [
         MangaSchema,
+        CategorySchema,
         ChapterSchema,
         UpdateSchema,
         HistorySchema,
