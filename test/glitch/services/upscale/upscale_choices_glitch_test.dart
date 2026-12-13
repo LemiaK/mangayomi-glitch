@@ -22,6 +22,9 @@ void main() {
         'metalfx|7|MetalFX|MetalFX|false|true|null',
         'remote|-1|글리치 어시스턴트|Glitch Assistant|true|false|null',
         'janaiSpan|8|JaNai (SPAN)|JaNai (SPAN)|false|true|janai-span',
+        'openComicFast|9|OpenComic Fast v3|OpenComic Fast v3|false|true|null',
+        'artCnn|10|ArtCNN C4F32|ArtCNN C4F32|false|true|null',
+        'fallinSoft|11|Fallin Soft|Fallin Soft|false|true|null',
       ],
     );
     for (final m in MangaUpscaleModeGlitch.values) {
@@ -36,6 +39,19 @@ void main() {
       MangaUpscaleModeGlitch.parse('illustrationjanai'),
       MangaUpscaleModeGlitch.mangajanai,
     );
+    for (final (mode, spellings) in [
+      (
+        MangaUpscaleModeGlitch.openComicFast,
+        ['opencomicfast', 'opencomic_fast'],
+      ),
+      (MangaUpscaleModeGlitch.artCnn, ['artcnn', 'art_cnn']),
+      (MangaUpscaleModeGlitch.fallinSoft, ['fallinsoft', 'fallin_soft']),
+    ]) {
+      expect((mode.hasModel, mode.ncnnOnly), (true, true), reason: mode.name);
+      for (final spelling in spellings) {
+        expect(MangaUpscaleModeGlitch.parse(spelling), mode, reason: spelling);
+      }
+    }
     expect(MangaUpscaleModeGlitch.parse('unknown'), MangaUpscaleModeGlitch.off);
     expect(
       MangaUpscaleModeGlitch.fromNative(6),
@@ -91,7 +107,7 @@ void main() {
         for (final m in MangaUpscaleModeGlitch.values)
           if (m.hasModel) m.nativeMode,
       ],
-      [2, 1, 3, 4, 8],
+      [2, 1, 3, 4, 8, 9, 10, 11],
     );
     String frames(VideoPlatformGlitch p) =>
         VideoInterpolationModeGlitch.choices(p).map((m) => m.name).join(',');

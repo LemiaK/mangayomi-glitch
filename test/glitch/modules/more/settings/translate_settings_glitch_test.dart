@@ -192,7 +192,7 @@ void main() {
       find.byType(ModelDownloadRowGlitch),
     );
     expect(models.map((m) => m.id), [deviceOcrModelModeGlitch]);
-    expect(models.single.selected, isFalse);
+    expect(models.single.selectionStatus, isNull);
     expect(
       tester.getTopLeft(find.byType(OcrModelRowGlitch)).dy,
       greaterThan(tester.getTopLeft(find.text('Text recognition')).dy),
