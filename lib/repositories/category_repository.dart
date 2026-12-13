@@ -1,4 +1,5 @@
 import 'package:mangayomi/glitch/repositories/live_sync_journal_glitch.dart'; // GLITCH
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
 import 'dart:async';
 
 import 'package:isar_community/isar.dart';
@@ -47,14 +48,16 @@ class CategoryRepository {
       .categorys
       .filter()
       .forItemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+      .watch(fireImmediately: true)
+      .map(visibleShelvesGlitch); // GLITCH
 
   Stream<List<Category>> watchByItemType(ItemType itemType) => isar.categorys
       .filter()
       .idIsNotNull()
       .and()
       .forItemTypeEqualTo(itemType)
-      .watch(fireImmediately: true);
+      .watch(fireImmediately: true)
+      .map(visibleShelvesGlitch); // GLITCH
 
   Future<void> setHidden(Category category, bool hidden) =>
       dbWriteQueue.run(() {
