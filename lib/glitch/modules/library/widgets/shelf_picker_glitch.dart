@@ -15,11 +15,13 @@ import 'package:shiori/shiori.dart';
 /// Asks which shelf [works], all of [itemType], go on and puts them there.
 /// Nothing is added when the sheet is dismissed. [bulk] is an edit of a
 /// selection in the library; [onSaved] runs once that or one work is saved.
+/// [unlocked] is for works picked on the secret shelf while it is open.
 Future<void> showShelfPickerGlitch(
   BuildContext context, {
   required ItemType itemType,
   required List<Manga> works,
   bool bulk = false,
+  bool unlocked = false,
   VoidCallback? onSaved,
 }) => showShioriSheet<void>(
   context,
@@ -28,6 +30,7 @@ Future<void> showShelfPickerGlitch(
     itemType: itemType,
     works: works,
     bulk: bulk,
+    unlocked: unlocked,
     onSaved: onSaved,
   ),
 );
@@ -38,12 +41,14 @@ class ShelfPickerGlitch extends ConsumerStatefulWidget {
     required this.itemType,
     required this.works,
     this.bulk = false,
+    this.unlocked = false,
     this.onSaved,
   });
 
   final ItemType itemType;
   final List<Manga> works;
   final bool bulk;
+  final bool unlocked;
   final VoidCallback? onSaved;
 
   @override
@@ -58,6 +63,9 @@ class _ShelfPickerGlitchState extends ConsumerState<ShelfPickerGlitch> {
   );
 
   final _selected = <int>{};
+
+  /// The shelves the works are on, or were on before they were made secret.
+  final _original = <int>{};
   late final bool _wasSecret;
   late bool _secret;
   late final bool _inLibrary;
@@ -72,7 +80,7 @@ class _ShelfPickerGlitchState extends ConsumerState<ShelfPickerGlitch> {
       (work) => isPrivateWorkGlitch(work, privateIds),
     );
     _secret = _wasSecret;
-    if (_secret || !_inLibrary) return;
+    if (!_inLibrary) return;
     final shelves = visibleShelvesGlitch(
       categoryRepository.getByItemType(widget.itemType),
     );
@@ -80,7 +88,8 @@ class _ShelfPickerGlitchState extends ConsumerState<ShelfPickerGlitch> {
     // of it there; a single work keeps the hidden shelves it is on.
     final kept = widget.bulk ? _listed(shelves) : shelves;
     final on = {for (final work in widget.works) ...?work.categories};
-    _selected.addAll(kept.map((shelf) => shelf.id!).where(on.contains));
+    _original.addAll(kept.map((shelf) => shelf.id!).where(on.contains));
+    if (!_secret) _selected.addAll(_original);
   }
 
   /// A work already in the library is not offered its hidden shelves.
@@ -112,6 +121,7 @@ class _ShelfPickerGlitchState extends ConsumerState<ShelfPickerGlitch> {
     setState(() => _saving = true);
     if (_wasSecret &&
         !_secret &&
+        !widget.unlocked &&
         (ref.read(privateShelfNeedsUnlockProviderGlitch).value ?? true)) {
       final passed = await ref.read(authenticateProviderGlitch)(
         ko
@@ -200,7 +210,8 @@ class _ShelfPickerGlitchState extends ConsumerState<ShelfPickerGlitch> {
                           inset: ShioriSpace.s8,
                           onTap: () => setState(() {
                             _secret = !_secret;
-                            if (_secret) _selected.clear();
+                            _selected.clear();
+                            if (!_secret) _selected.addAll(_original);
                           }),
                         ),
                       ),

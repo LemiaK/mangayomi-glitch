@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/modules/library/providers/private_filter_glitch.dart';
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:shiori/shiori.dart';
@@ -101,7 +102,11 @@ Future<void> _deleteChaptersGlitch(List<Chapter> chapters) async {
 }
 
 class DownloadedWorksScreenGlitch extends StatefulWidget {
-  const DownloadedWorksScreenGlitch({super.key});
+  const DownloadedWorksScreenGlitch({super.key, this.openWork});
+
+  /// Opens a work from the secret shelf. With it the screen lists those works
+  /// instead of the others.
+  final void Function(int mangaId)? openWork;
 
   @override
   State<DownloadedWorksScreenGlitch> createState() =>
@@ -112,7 +117,11 @@ class _DownloadedWorksScreenGlitchState
     extends State<DownloadedWorksScreenGlitch> {
   bool _deleting = false;
   late final _works = downloadRepository.watchDownloaded().map(
-    groupDownloadedWorksGlitch,
+    (rows) => withoutPrivateRowsGlitch(
+      groupDownloadedWorksGlitch(rows),
+      (work) => work.manga.id,
+      secret: widget.openWork != null,
+    ),
   );
 
   Future<void> _deleteWork(DownloadedWorkGlitch work) async {
@@ -174,10 +183,13 @@ class _DownloadedWorksScreenGlitchState
                   icon: const Icon(Symbols.delete_sweep_rounded),
                   onPressed: _deleting ? null : () => _deleteWork(work),
                 ),
-                onTap: () => context.push(
-                  '/glitchDownloadedChapters',
-                  extra: work.manga.id,
-                ),
+                onTap: () => switch (widget.openWork) {
+                  final open? => open(work.manga.id!),
+                  null => context.push(
+                    '/glitchDownloadedChapters',
+                    extra: work.manga.id,
+                  ),
+                },
               );
             },
           );

@@ -1,3 +1,5 @@
+import 'package:mangayomi/glitch/modules/library/providers/private_filter_glitch.dart'; // GLITCH
+import 'package:mangayomi/glitch/providers/private_shelf_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/utils/widget_wrap_glitch.dart'; // GLITCH
 import '../../../glitch/modules/more/download_queue/download_status_glitch.dart'; // GLITCH
 import '../../../glitch/modules/more/download_queue/pretranslate_queue_glitch.dart'; // GLITCH
@@ -18,7 +20,8 @@ import 'package:mangayomi/modules/widgets/tv_menu.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 
 class DownloadQueueScreen extends ConsumerStatefulWidget {
-  const DownloadQueueScreen({super.key});
+  const DownloadQueueScreen({super.key, this.secret = false}); // GLITCH
+  final bool secret; // GLITCH
 
   @override
   ConsumerState<DownloadQueueScreen> createState() =>
@@ -29,6 +32,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = l10nLocalizations(context)!;
+    ref.watch(shelfMovesProviderGlitch); // GLITCH
     return StreamBuilder(
       // No explicit sort: the natural (insertion) id order is the stable base
       // the manual queue order is applied on top of, so rows don't reshuffle as
@@ -53,7 +57,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
               icon: Symbols.download_done_rounded,
               title: l10n.no_downloads,
               compact: true,
-            ).wrapGlitch((child) => PretranslateQueueGlitch(empty: child)), // GLITCH
+            ).wrapGlitch((child) => PretranslateQueueGlitch(empty: child, secret: widget.secret)), // GLITCH
           );
         }
         // Filter out orphaned downloads (chapter or manga deleted) and auto-
@@ -70,7 +74,9 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
         if (orphanIds.isNotEmpty) {
           downloadRepository.deleteAll(orphanIds);
         }
-        if (valid.isEmpty) {
+        final queue = DownloadQueueOrder.sorted(valid); // GLITCH
+        final entries = withoutPrivateRowsGlitch(queue, (d) => d.chapter.value?.mangaId, secret: widget.secret); // GLITCH
+        if (entries.isEmpty) { // GLITCH
           return Scaffold(
             appBar: AppBar(
               title: Text(l10n.download_queue),
@@ -88,10 +94,9 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
               icon: Symbols.download_done_rounded,
               title: l10n.no_downloads,
               compact: true,
-            ).wrapGlitch((child) => PretranslateQueueGlitch(empty: child)), // GLITCH
+            ).wrapGlitch((child) => PretranslateQueueGlitch(empty: child, secret: widget.secret)), // GLITCH
           );
         }
-        final entries = DownloadQueueOrder.sorted(valid);
         return Scaffold(
           appBar: AppBar(
             title: Row(
@@ -117,7 +122,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
                     tooltip: running ? l10n.pause : l10n.resume_all_downloads,
                     onPressed: running
                         ? pauseDownloads
-                        : () => _resumeAll(entries),
+                        : () => _resumeAll(queue), // GLITCH
                     icon: Icon(
                       running
                           ? Symbols.pause_rounded
@@ -130,7 +135,7 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
             ],
           ),
           body: ReorderableListView.builder(
-            header: const PretranslateQueueGlitch(), // GLITCH
+            header: PretranslateQueueGlitch(secret: widget.secret), // GLITCH
             buildDefaultDragHandles: false,
             itemCount: entries.length,
             // onReorderItem already accounts for the item being lifted out at
@@ -143,13 +148,13 @@ class _DownloadQueueScreenState extends ConsumerState<DownloadQueueScreen> {
               // Rebuilt at once so the row stays where it was dropped, and
               // again once the order is saved, which the list is sorted by.
               setState(() {});
-              DownloadQueueOrder.setOrder(ids).then((_) {
+              DownloadQueueOrder.setOrder(mergeOrderGlitch([for (final e in queue) e.id!], ids)).then((_) { // GLITCH
                 if (mounted) setState(() {});
               });
             },
             itemBuilder: (context, index) {
               final element = entries[index];
-              return _buildRow(context, l10n, entries, element, index);
+              return _buildRow(context, l10n, queue, element, index); // GLITCH
             },
           ),
         );

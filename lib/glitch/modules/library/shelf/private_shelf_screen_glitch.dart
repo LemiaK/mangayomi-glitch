@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/glitch/modules/library/providers/library_stream_glitch.dart';
 import 'package:mangayomi/glitch/modules/library/shelf/shelf_grid_glitch.dart';
+import 'package:mangayomi/glitch/modules/more/settings/downloaded_works_glitch.dart';
 import 'package:mangayomi/glitch/providers/private_shelf_glitch.dart';
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
 import 'package:mangayomi/models/manga.dart';
+import 'package:mangayomi/modules/more/download_queue/download_queue_screen.dart';
 import 'package:mangayomi/modules/widgets/error_state.dart';
+import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/providers/security_state_provider.dart';
 import 'package:mangayomi/router/router.dart';
 import 'package:mangayomi/services/secure_screen.dart';
@@ -18,6 +21,9 @@ void openPrivateShelfGlitch(BuildContext context, ItemType itemType) {
     rootNavigator: true,
   ).push(createRoute(page: PrivateShelfScreenGlitch(itemType: itemType)));
 }
+
+/// Names the pages that close with the shelf.
+const _overShelf = 'glitchOverPrivateShelf';
 
 String privateShelfTitleGlitch(BuildContext context) =>
     context.koGlitch ? '시크릿 책장' : 'Secret shelf';
@@ -67,10 +73,20 @@ class _PrivateShelfScreenGlitchState
     if (!(ref.read(privateShelfNeedsUnlockProviderGlitch).value ?? true)) {
       return;
     }
-    // A sheet or a dialog left open would sit on the locked screen.
-    Navigator.of(context).popUntil((route) => route is! PopupRoute);
+    // What is left open over the shelf would sit on the locked screen.
+    Navigator.of(context).popUntil(
+      (route) => route is! PopupRoute && route.settings.name != _overShelf,
+    );
     setState(() => _unlocked = false);
   }
+
+  /// Opens [page], which names the works on the shelf, until the shelf locks.
+  void _openOver(Widget page) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: _overShelf),
+      builder: (_) => page,
+    ),
+  );
 
   Future<bool> _authenticate(String reason) async {
     if (_authenticating) return false;
@@ -121,7 +137,7 @@ class _PrivateShelfScreenGlitchState
     return Scaffold(
       appBar: AppBar(
         title: open ? Text(title) : null,
-        actions: [if (open) _LockMenu(onChanged: _setLock)],
+        actions: [if (open) _ShelfMenu(onLock: _setLock, onOpen: _openOver)],
       ),
       body: open
           ? _works()
@@ -164,18 +180,36 @@ class _PrivateShelfScreenGlitchState
   );
 }
 
-/// The open shelf's menu: whether it asks for the device lock.
-class _LockMenu extends ConsumerStatefulWidget {
-  const _LockMenu({required this.onChanged});
+/// The open shelf's menu: the downloads of its works, which the download
+/// screens leave out, and whether it asks for the device lock.
+class _ShelfMenu extends ConsumerStatefulWidget {
+  const _ShelfMenu({required this.onLock, required this.onOpen});
 
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool> onLock;
+  final ValueChanged<Widget> onOpen;
 
   @override
-  ConsumerState<_LockMenu> createState() => _LockMenuState();
+  ConsumerState<_ShelfMenu> createState() => _ShelfMenuState();
 }
 
-class _LockMenuState extends ConsumerState<_LockMenu> {
+class _ShelfMenuState extends ConsumerState<_ShelfMenu> {
   final _menu = MenuController();
+
+  Widget _page({
+    required IconData icon,
+    required String title,
+    required Widget page,
+  }) => SizedBox(
+    width: 300,
+    child: ShioriSettingRow(
+      icon: icon,
+      title: title,
+      onTap: () {
+        _menu.close();
+        widget.onOpen(page);
+      },
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -184,6 +218,19 @@ class _LockMenuState extends ConsumerState<_LockMenu> {
     return MenuAnchor(
       controller: _menu,
       menuChildren: [
+        _page(
+          icon: Symbols.download_rounded,
+          title: context.l10n.download_queue,
+          page: const DownloadQueueScreen(secret: true),
+        ),
+        _page(
+          icon: Symbols.folder_delete_rounded,
+          title: context.koGlitch ? '다운로드 작품 정리' : 'Downloaded works',
+          page: DownloadedWorksScreenGlitch(
+            openWork: (id) =>
+                widget.onOpen(DownloadedChaptersScreenGlitch(mangaId: id)),
+          ),
+        ),
         SizedBox(
           width: 300,
           child: ShioriSwitchRow(
@@ -197,7 +244,7 @@ class _LockMenuState extends ConsumerState<_LockMenu> {
             onChanged: hasLock
                 ? (value) {
                     _menu.close();
-                    widget.onChanged(value);
+                    widget.onLock(value);
                   }
                 : null,
           ),

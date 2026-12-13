@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart';
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -35,8 +36,13 @@ class DownloadServiceGlitch with WidgetsBindingObserver {
   static DownloadTitleGlitch _stored(int id) {
     final chapter = chapterRepository.findByIdSync(id);
     if (chapter != null && !chapter.manga.isLoaded) chapter.manga.loadSync();
+    final work = chapter?.manga.value;
+    // The notification shows on the lock screen, so it names no secret work.
+    if (work != null && isPrivateWorkGlitch(work, privateShelfIdsGlitch())) {
+      return (series: '', chapter: '');
+    }
     return (
-      series: chapter?.manga.value?.name?.trim() ?? '',
+      series: work?.name?.trim() ?? '',
       chapter: chapter?.name?.trim() ?? '',
     );
   }

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/glitch/modules/history/providers/history_data_glitch.dart';
+import 'package:mangayomi/glitch/modules/library/providers/private_filter_glitch.dart';
 import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart';
 import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/category.dart';
@@ -79,16 +80,38 @@ void main() {
     return (open, secret);
   }
 
-  test('a work moves to the secret shelf and off the others', () async {
+  test('a work returns from the secret shelf to where it was', () async {
     final shelf = await createShelfGlitch(ItemType.manga, 'Reading');
-    final moved = work('moved')..categories = [shelf];
+    final gone = await createShelfGlitch(ItemType.manga, 'Gone');
+    final moved = work('moved')..categories = [shelf, gone];
     await database.writeTxn(() => database.mangas.put(moved));
 
     await putOnPrivateShelfGlitch([moved], ItemType.manga);
+    // A second time must not lose where it was.
+    await putOnPrivateShelfGlitch([moved], ItemType.manga);
+    await database.writeTxn(() => database.categorys.delete(gone));
 
     final saved = (await database.mangas.get(moved.id!))!;
-    expect(saved.categories, privateShelfIdsGlitch().toList());
     expect(isPrivateWorkGlitch(saved, privateShelfIdsGlitch()), isTrue);
+    expect(originalShelvesGlitch(saved).map((s) => s.name), ['Reading']);
+
+    await takeOffPrivateShelfGlitch(saved);
+
+    expect((await database.mangas.get(moved.id!))!.categories, [shelf]);
+  });
+
+  test('lists split into secret rows and the others', () async {
+    final (open, secret) = await seed();
+    final ids = [open.id!, secret.id!];
+
+    expect(withoutPrivateRowsGlitch(ids, (id) => id), [open.id]);
+    expect(withoutPrivateRowsGlitch(ids, (id) => id, secret: true), [
+      secret.id,
+    ]);
+  });
+
+  test('reordering a list keeps the places of what it leaves out', () {
+    expect(mergeOrderGlitch([1, 2, 3, 4], [4, 1, 3]), [4, 2, 1, 3]);
   });
 
   test('the secret shelf is made once per item type and not listed', () async {

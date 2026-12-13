@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,12 +11,15 @@ import 'package:mangayomi/glitch/modules/library/providers/library_stream_glitch
 import 'package:mangayomi/glitch/modules/library/shelf/private_shelf_screen_glitch.dart';
 import 'package:mangayomi/glitch/modules/library/shelf/shelf_view_glitch.dart';
 import 'package:mangayomi/glitch/modules/library/shelf/shelf_view_setting_glitch.dart';
+import 'package:mangayomi/glitch/modules/more/settings/downloaded_works_glitch.dart';
 import 'package:mangayomi/glitch/providers/private_shelf_glitch.dart';
 import 'package:mangayomi/l10n/generated/app_localizations.dart';
 import 'package:mangayomi/l10n/l10n_delegates.dart';
 import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/category.dart';
 import 'package:mangayomi/models/chapter.dart';
+import 'package:mangayomi/models/download.dart';
+import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/models/source.dart';
@@ -74,6 +78,8 @@ void main() {
       CategorySchema,
       SettingsSchema,
       SourceSchema,
+      DownloadSchema,
+      HistorySchema,
     ], directory: directory.path);
     database.writeTxnSync(() => database.settings.putSync(Settings()));
     app.isar = database;
@@ -116,12 +122,23 @@ void main() {
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('ko'),
+      builder: BotToastInit(),
       home: child,
     ),
   );
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  // The database answers on real time, the widgets on the test clock.
+  Future<void> settleLive(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
@@ -173,6 +190,53 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle(tester);
     expect(find.text('Hidden work'), findsNothing);
+    expect(find.text('열기'), findsOneWidget);
+  });
+
+  testWidgets('a work returns to its shelf, and back with undo', (
+    tester,
+  ) async {
+    final work = _work(1, 'Hidden work', [9, 2]);
+    database.writeTxnSync(() {
+      database.categorys.putAllSync([
+        _shelf(9, privateShelfNameGlitch, 0, hide: true),
+        _shelf(2, '액션', 1),
+      ]);
+      database.mangas.putSync(work);
+    });
+    List<int>? saved() => database.mangas.getSync(1)!.categories;
+    await tester.pumpWidget(host(screen, lock: false, works: [work]));
+    await settle(tester);
+    await tester.longPress(find.text('Hidden work'));
+    await settle(tester);
+    expect(find.text('다른 책장으로 옮기기'), findsOneWidget);
+    expect(find.text('액션'), findsOneWidget);
+
+    await tester.tap(find.text('원래 책장으로 되돌리기'));
+    await settleLive(tester);
+    expect(saved(), [2]);
+    await tester.tap(find.text('실행 취소'));
+    await settleLive(tester);
+    expect(saved(), [9, 2]);
+    await tester.pump(const Duration(seconds: 6));
+    await settle(tester);
+  });
+
+  testWidgets('the downloads opened from the shelf close when it locks', (
+    tester,
+  ) async {
+    await tester.pumpWidget(host(screen, authenticate: (_) async => true));
+    await settleLive(tester);
+    await tester.tap(find.byIcon(Symbols.more_vert_rounded));
+    await settleLive(tester);
+    await tester.tap(find.text('다운로드 작품 정리'));
+    await settleLive(tester);
+    expect(find.byType(DownloadedWorksScreenGlitch), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settleLive(tester);
+    expect(find.byType(DownloadedWorksScreenGlitch), findsNothing);
     expect(find.text('열기'), findsOneWidget);
   });
 

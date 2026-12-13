@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:isar_community/isar.dart';
 import 'package:mangayomi/models/category.dart';
@@ -65,24 +66,11 @@ Future<void> putOnShelvesGlitch(
   List<Manga> works,
   ItemType itemType,
   Iterable<int> shelfIds,
-) async {
-  final now = DateTime.now().millisecondsSinceEpoch;
-  for (final work in works) {
-    if (!(work.favorite ?? false)) {
-      work
-        ..favorite = true
-        ..dateAdded = now;
-    }
-    work
-      ..categories = shelfIds.toList()
-      ..updatedAt = now;
-  }
-  await mangaRepository.putAll(works);
-  shelfMovesGlitch.value++;
-}
+) => _saveShelves(works, (_) => shelfIds);
 
-/// Moves [works], all of [itemType], to the private shelf and off every other
-/// one, making the private shelf first if there is none.
+/// Moves [works], all of [itemType], to the private shelf, making it first if
+/// there is none. A work stays listed on the shelves it was on, for
+/// [takeOffPrivateShelfGlitch]; nothing shows them while it is private.
 Future<void> putOnPrivateShelfGlitch(
   List<Manga> works,
   ItemType itemType,
@@ -93,5 +81,40 @@ Future<void> putOnPrivateShelfGlitch(
       .firstOrNull;
   final id =
       existing?.id ?? await createShelfGlitch(itemType, privateShelfNameGlitch);
-  await putOnShelvesGlitch(works, itemType, [id]);
+  final privateIds = privateShelfIdsGlitch();
+  await _saveShelves(
+    works,
+    (work) => [id, ...?work.categories?.whereNot(privateIds.contains)],
+  );
+}
+
+/// The shelves, in order, that [work] returns to when it leaves the private
+/// one: those it was on that still exist.
+List<Category> originalShelvesGlitch(Manga work) =>
+    visibleShelvesGlitch(categoryRepository.getByItemType(work.itemType))
+        .where((shelf) => work.categories?.contains(shelf.id) ?? false)
+        .sortedBy<num>((shelf) => shelf.pos ?? 0);
+
+/// Returns [work] from the private shelf to its [originalShelvesGlitch].
+Future<void> takeOffPrivateShelfGlitch(Manga work) => _saveShelves([
+  work,
+], (work) => [for (final shelf in originalShelvesGlitch(work)) shelf.id!]);
+
+Future<void> _saveShelves(
+  List<Manga> works,
+  Iterable<int> Function(Manga work) shelfIdsOf,
+) async {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  for (final work in works) {
+    if (!(work.favorite ?? false)) {
+      work
+        ..favorite = true
+        ..dateAdded = now;
+    }
+    work
+      ..categories = shelfIdsOf(work).toList()
+      ..updatedAt = now;
+  }
+  await mangaRepository.putAll(works);
+  shelfMovesGlitch.value++;
 }

@@ -1,43 +1,96 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/glitch/modules/library/widgets/shelf_picker_glitch.dart';
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart';
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
+import 'package:mangayomi/glitch/utils/toast_glitch.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/modules/library/providers/library_source_badge_provider.dart';
 import 'package:mangayomi/modules/library/providers/library_state_provider.dart';
-import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
 import 'package:mangayomi/modules/library/widgets/continue_reader_button.dart';
 import 'package:mangayomi/modules/library/widgets/library_entry_utils.dart';
 import 'package:mangayomi/modules/widgets/bottom_text_widget.dart';
 import 'package:mangayomi/modules/widgets/cover_hero.dart';
 import 'package:mangayomi/modules/widgets/cover_view_widget.dart';
 import 'package:mangayomi/modules/widgets/gridview_widget.dart';
+import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
-/// Offers to move [work] to another shelf.
+/// Offers to move [work] to another shelf, and one on the open secret shelf
+/// to go back where it was.
 void showShelfMoveGlitch(
   BuildContext context,
   WidgetRef ref,
   Manga work,
   ItemType itemType,
 ) {
+  final ko = context.koGlitch;
+  final secret = isPrivateWorkGlitch(work, privateShelfIdsGlitch());
+  final shelves = originalShelvesGlitch(work).map((shelf) => shelf.name!);
   showShioriSheet<void>(
     context,
     title: work.name,
-    builder: (sheet) => ShioriSettingRow(
-      icon: Symbols.drive_file_move_rounded,
-      title: context.koGlitch ? '책장 옮기기' : 'Move to shelf',
-      onTap: () {
-        Navigator.pop(sheet);
-        showCategorySelectionDialog(
-          context: context,
-          ref: ref,
-          itemType: itemType,
-          singleManga: work,
-        );
-      },
+    builder: (sheet) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (secret)
+          ShioriSettingRow(
+            icon: Symbols.undo_rounded,
+            title: ko ? '원래 책장으로 되돌리기' : 'Return to its shelves',
+            subtitle: shelves.isEmpty
+                ? (ko ? '기본' : 'Default')
+                : shelves.join(', '),
+            autofocus: isTv,
+            onTap: () {
+              Navigator.pop(sheet);
+              _returnFromSecret(context, work);
+            },
+          ),
+        ShioriSettingRow(
+          icon: Symbols.drive_file_move_rounded,
+          title: secret
+              ? (ko ? '다른 책장으로 옮기기' : 'Move to another shelf')
+              : (ko ? '책장 옮기기' : 'Move to shelf'),
+          onTap: () {
+            Navigator.pop(sheet);
+            showShelfPickerGlitch(
+              context,
+              itemType: itemType,
+              works: [work],
+              unlocked: secret,
+            );
+          },
+        ),
+      ],
     ),
+  );
+}
+
+Future<void> _returnFromSecret(BuildContext context, Manga work) async {
+  final ko = context.koGlitch;
+  Future<bool> save(Future<void> Function() move) async {
+    try {
+      await move();
+      return true;
+    } catch (_) {
+      if (context.mounted) toastSaveFailedGlitch(context);
+      return false;
+    }
+  }
+
+  if (!await save(() => takeOffPrivateShelfGlitch(work))) return;
+  botToast(
+    ko ? '메인 화면에 다시 보입니다' : 'Back on the main screen',
+    second: 5,
+    actions: [
+      ShioriToastAction(ko ? '실행 취소' : 'Undo', () async {
+        final current = await mangaRepository.findByIdAsync(work.id!);
+        if (current == null) return;
+        await save(() => putOnPrivateShelfGlitch([current], current.itemType));
+      }),
+    ],
   );
 }
 

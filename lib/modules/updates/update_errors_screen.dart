@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/modules/library/providers/private_filter_glitch.dart'; // GLITCH
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +26,7 @@ class UpdateErrorsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final errors = ref.watch(updateErrorsProvider);
+    final errors = withoutPrivateRowsGlitch(ref.watch(updateErrorsProvider), (e) => e.mangaId); // GLITCH
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.update_errors),

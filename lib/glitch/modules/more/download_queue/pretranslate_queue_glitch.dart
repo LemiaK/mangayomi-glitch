@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:mangayomi/glitch/modules/library/providers/private_filter_glitch.dart';
 import 'package:mangayomi/glitch/modules/manga/download/pretranslate_request_glitch.dart';
 import 'package:mangayomi/glitch/services/translate/download_translate_glitch.dart';
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
@@ -38,16 +39,24 @@ String pretranslateStatusTextGlitch(
 }
 
 class PretranslateQueueGlitch extends StatelessWidget {
-  const PretranslateQueueGlitch({super.key, this.empty});
+  const PretranslateQueueGlitch({super.key, this.empty, this.secret = false});
   final Widget? empty;
+
+  /// Lists the works on the secret shelf instead of the others.
+  final bool secret;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: downloadTranslateStatesGlitch,
     builder: (context, states, _) {
-      if (states.isEmpty) return empty ?? const SizedBox.shrink();
+      final shown = withoutPrivateRowsGlitch(
+        states.entries.toList(),
+        (state) => chapterRepository.findByIdSync(state.key)?.mangaId,
+        secret: secret,
+      );
+      if (shown.isEmpty) return empty ?? const SizedBox.shrink();
       final rows = [
-        for (final MapEntry(key: id, value: progress) in states.entries)
+        for (final MapEntry(key: id, value: progress) in shown)
           _PretranslateRowGlitch(key: ValueKey(id), id: id, progress: progress),
       ];
       return empty == null ? Column(children: rows) : ListView(children: rows);

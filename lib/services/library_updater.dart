@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/services/library_update_runner_glitch.dart'; // GLITCH
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -140,7 +141,7 @@ class LibraryUpdateNotifier extends Notifier<LibraryUpdateState> {
           BackgroundWorkProgress(
             done: i + 1,
             total: mangaList.length,
-            detail: manga.name,
+            detail: isPrivateWorkGlitch(manga, privateShelfIdsGlitch()) ? null : manga.name, // GLITCH
           ),
         );
       }

@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
 import 'dart:async';
 
 import 'package:mangayomi/models/download.dart';
@@ -62,7 +63,9 @@ class DownloadWork {
       if (!chapter.isLoaded) chapter.loadSync();
       final manga = chapter.value?.manga;
       if (manga != null && !manga.isLoaded) manga.loadSync();
-      detail = [manga?.value?.name, chapter.value?.name].nonNulls.join(' - ');
+      final work = manga?.value; // GLITCH
+      final secret = work != null && isPrivateWorkGlitch(work, privateShelfIdsGlitch()); // GLITCH
+      detail = secret ? null : [manga?.value?.name, chapter.value?.name].nonNulls.join(' - '); // GLITCH
     }
     BackgroundWork.report(
       BackgroundWorkKind.download,

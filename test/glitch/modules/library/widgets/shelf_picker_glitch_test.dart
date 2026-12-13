@@ -187,6 +187,27 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('off the secret shelf a work is on its old shelves', (
+    tester,
+  ) async {
+    locked = false;
+    final secret = shelf(privateShelfNameGlitch);
+    final action = shelf('액션');
+    final manga = work(
+      'a',
+      categories: [secret.id!, action.id!],
+      favorite: true,
+    );
+    await open(tester, single: manga);
+    expect(checked(tester, '액션'), isFalse);
+
+    await tap(tester, '시크릿 책장');
+    expect(checked(tester, '액션'), isTrue);
+    await tap(tester, '저장');
+    expect(db.mangas.getSync(manga.id!)!.categories, [action.id]);
+    await finish(tester);
+  });
+
   testWidgets('without the lock the secret shelf opens freely', (tester) async {
     locked = false;
     final secret = shelf(privateShelfNameGlitch);
