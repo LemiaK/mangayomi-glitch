@@ -8,7 +8,6 @@ import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/mass_migration/services/mass_migration_service.dart';
 import 'package:mangayomi/modules/library/widgets/category_selection_dialog.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
-import 'package:mangayomi/repositories/category_repository.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
 import 'package:mangayomi/repositories/source_repository.dart';
 import 'package:mangayomi/services/get_detail.dart';
@@ -68,21 +67,12 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
   }
 
   Future<void> _addToLibrary(BuildContext context, Manga model) async {
-    final checkCategoryList = categoryRepository.isNotEmptyByItemType(
-      model.itemType,
-    );
-    if (checkCategoryList) {
-      showCategorySelectionDialog(
-        context: context,
-        ref: ref,
-        itemType: model.itemType,
-        singleManga: model,
-      );
-    } else {
-      model.favorite = true;
-      model.dateAdded = DateTime.now().millisecondsSinceEpoch;
-      await mangaRepository.save(model);
-    }
+    showCategorySelectionDialog( // GLITCH
+      context: context,
+      ref: ref,
+      itemType: model.itemType,
+      singleManga: model,
+    ); // GLITCH
   }
 
   Future<_DuplicateLibraryAction?> _showAlreadyInLibraryDialog(
