@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/modules/library/shelf/shelf_view_setting_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/modules/library/tv_home_options_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/utils/widget_wrap_glitch.dart'; // GLITCH
 import 'package:material_ui/material_ui.dart';
@@ -367,6 +368,8 @@ class _DisplayTab extends ConsumerWidget {
               ],
             ),
           ).wrapGlitch((option) => tvHomeUnusedOptionGlitch(itemType, option)), // GLITCH
+
+          const ShelfViewSwitchGlitch().wrapGlitch((option) => tvHomeUnusedOptionGlitch(itemType, option)), // GLITCH
 
           // Grid size
           _GridSizeSlider(itemType: itemType),

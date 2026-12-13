@@ -1,6 +1,8 @@
 // ignore_for_file: use_build_context_synchronously
 
 import '../../glitch/modules/library/widgets/continue_shelf_glitch.dart'; // GLITCH
+import '../../glitch/modules/library/shelf/shelf_view_glitch.dart'; // GLITCH
+import '../../glitch/modules/library/shelf/shelf_view_setting_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/modules/library/providers/library_stream_glitch.dart'; // GLITCH
 import 'dart:async';
 
@@ -369,7 +371,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                   ),
                 );
 
-                if (data.isNotEmpty && showCategoryTabs) {
+                final shelves = !_isSearch && !ref.watch(isLongPressedStateProvider) && (ref.watch(shelfViewProviderGlitch).value ?? false); // GLITCH
+                if (!shelves && data.isNotEmpty && showCategoryTabs) { // GLITCH
                   return _buildWithCategories(
                     data: data,
                     withoutCategory: withoutCategory,
@@ -416,7 +419,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
                     vsync: this,
                     headerCollapsed: _headerCollapsed,
                   ),
-                  body: _withLibraryHeader(bodyForCategory()),
+                  body: _withLibraryHeader(shelves ? ShelfViewGlitch(itemType: widget.itemType, settings: settings) : bodyForCategory()), // GLITCH
                 );
               },
               error: (error, _) => ErrorText(error),
