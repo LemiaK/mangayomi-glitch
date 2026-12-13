@@ -1,4 +1,5 @@
 import 'package:mangayomi/glitch/modules/library/providers/library_stream_glitch.dart'; // GLITCH
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/models/settings.dart';
 import 'package:mangayomi/repositories/manga_repository.dart';
@@ -14,7 +15,7 @@ Stream<List<Manga>> getAllMangaStream(
 }) {
   // GLITCH
   return stabilizeLibraryStreamGlitch(
-    mangaRepository.watchFavorites(itemType, categoryId: categoryId),
+    mangaRepository.watchFavorites(itemType, categoryId: categoryId).map(withoutPrivateWorksGlitch), // GLITCH
   );
 }
 
@@ -24,7 +25,7 @@ Stream<List<Manga>> getAllMangaWithoutCategoriesStream(
   required ItemType itemType,
 }) {
   return stabilizeLibraryStreamGlitch(
-    mangaRepository.watchFavoritesWithoutCategories(itemType),
+    mangaRepository.watchFavoritesWithoutCategories(itemType).map(withoutPrivateWorksGlitch), // GLITCH
   ); // GLITCH
 }
 

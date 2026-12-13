@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart';
 import 'package:mangayomi/main.dart' as app;
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/history.dart';
@@ -27,7 +28,20 @@ final historyDataGlitchProvider = FutureProvider.autoDispose
             ),
           )
           .findAll();
-      return resolveHistoryDataGlitch(db, entries);
+      final data = await resolveHistoryDataGlitch(db, entries);
+      final mangas = {
+        for (final m in withoutPrivateWorksGlitch(data.mangas.values.toList()))
+          m.id!: m,
+      };
+      return (
+        entries: data.entries
+            .where(
+              (e) => mangas.containsKey(data.chapters[e.chapterId]?.mangaId),
+            )
+            .toList(),
+        chapters: data.chapters,
+        mangas: mangas,
+      );
     });
 
 Future<HistoryDataGlitch> resolveHistoryDataGlitch(

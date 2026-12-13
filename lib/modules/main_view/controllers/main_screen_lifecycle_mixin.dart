@@ -101,7 +101,7 @@ mixin MainScreenLifecycleMixin<T extends ConsumerStatefulWidget>
       ) {
         next.whenData((updateInfo) {
           if (updateInfo != null && mounted) {
-            showUpdateDialog(context, updateInfo);
+            showUpdateDialog(context, updateInfo, automatic: true); // GLITCH
           }
         });
       });

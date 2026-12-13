@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/services/isolate_service_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/modules/widgets/cover_image_glitch.dart'; // GLITCH
 import 'dart:async';
@@ -581,7 +582,7 @@ class _MangaGlobalImageCardState extends ConsumerState<MangaGlobalImageCard>
               stream: mangaRepository.watchFavoritesByItemTypeAndName(
                 widget.source.itemType,
                 getMangaDetail.name,
-              ),
+              ).map(withoutPrivateWorksGlitch), // GLITCH
               builder: (context, snapshot) {
                 final favorites = snapshot.data ?? const <Manga>[];
                 final sameSource = favorites.where(

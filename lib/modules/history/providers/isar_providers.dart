@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/modules/library/providers/private_filter_glitch.dart'; // GLITCH
 import 'package:mangayomi/models/update.dart';
 import 'package:mangayomi/models/history.dart';
 import 'package:mangayomi/models/manga.dart';
@@ -13,7 +14,7 @@ Stream<List<History>> getAllHistoryStream(
   required ItemType itemType,
   String search = "",
 }) async* {
-  yield* historyRepository.watchByItemTypeAndSearch(itemType, search);
+  yield* historyRepository.watchByItemTypeAndSearch(itemType, search).map((rows) => withoutPrivateRowsGlitch(rows, (h) => h.mangaId)); // GLITCH
 }
 
 @Riverpod(keepAlive: true)

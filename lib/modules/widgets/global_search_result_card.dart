@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/repositories/private_shelf_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/modules/widgets/cover_image_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/modules/widgets/browse_cover_glitch.dart'; // GLITCH
 import 'package:material_ui/material_ui.dart';
@@ -108,7 +109,7 @@ class _GlobalSearchResultCardState extends ConsumerState<GlobalSearchResultCard>
                 widget.source.lang,
                 getMangaDetail.name,
                 widget.source.name,
-              ),
+              ).map(withoutPrivateWorksGlitch), // GLITCH
               builder: (context, snapshot) {
                 final hasData = snapshot.hasData && snapshot.data!.isNotEmpty;
                 return Stack(
