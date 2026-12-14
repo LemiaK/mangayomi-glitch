@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/glitch/modules/manga/reader/image_view_vertical_glitch.dart';
-import 'package:mangayomi/glitch/modules/manga/reader/upscale_glitch.dart';
+import 'package:mangayomi/glitch/modules/manga/reader/color_page_glitch.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/src/min_subsampling_image_view.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 
@@ -43,12 +43,12 @@ void main() {
       failedToLoadImage: (value) => failed = value,
       onImageLoaded: (width, height) => reported = Size(width, height),
     );
-    late MangaUpscaleGlitch wrapper;
+    late MangaColorGlitch wrapper;
     await tester.pumpWidget(
       ProviderScope(
         child: Consumer(
           builder: (_, ref, _) {
-            wrapper = image.upscaleVerticalGlitch(ref) as MangaUpscaleGlitch;
+            wrapper = image.upscaleVerticalGlitch(ref) as MangaColorGlitch;
             return const SizedBox();
           },
         ),

@@ -544,6 +544,7 @@ class _PreviousChapterGlitch {
 
       ++reader._prefetchSessionIdGlitch;
       reader._upscalePrefetchGlitch.reset();
+      reader._colorPrefetchGlitch.reset();
       reader._translatePrefetchGlitch.reset();
       reader.evictionAndPrefetchDebounce?.cancel();
       final oldControllers = reader.pageControllers.values.toList();

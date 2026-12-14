@@ -1,8 +1,10 @@
+import 'package:mangayomi/glitch/services/color/color_model_glitch.dart';
 import 'package:mangayomi/modules/more/settings/settings_index.dart';
 
 const _sections = {
   'upscale-manga': ('업스케일 › 만화', 'Upscale › Manga'),
   'upscale-anime': ('업스케일 › 애니', 'Upscale › Anime'),
+  'color': ('컬러화', 'Color'),
   'translate': ('번역', 'Translation'),
   'reader': ('리더', 'Reader'),
   'player': ('플레이어', 'Player'),
@@ -15,8 +17,15 @@ const _sections = {
   'cast': ('크롬캐스트', 'Chromecast'),
 };
 
+const _color = [
+  ('흑백 만화 컬러화', 'Color manga', 'color'),
+  ('컬러화 모델', 'Color model', 'color'),
+  ('컬러화 모델 관리', 'Manage color models', 'color'),
+];
+
 final settingsIndexGlitch = <SettingsEntry>[
-  for (final row in const [
+  for (final row in [
+    if (colorSupportedGlitch) ..._color,
     ('글리치', 'Glitch', '/glitch'),
     ('글리치 어시스턴트', 'Glitch Assistant', '/glitchAssistant'),
     ('AI API', 'AI API', '/glitchAiApi'),

@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 const glitchBackupFilesGlitch = [
   'glitch_manga_upscale',
+  'glitch_manga_color',
   'glitch_download_upscale',
   'glitch_upscale_label',
   'glitch_upscale_downloadLabel',
@@ -56,6 +57,7 @@ const glitchBackupOverridesDirGlitch = 'glitch_manga_upscale_overrides';
 const _overrideDirs = [
   glitchBackupOverridesDirGlitch,
   'glitch_page_translate_overrides',
+  'glitch_manga_color_overrides',
 ];
 int _maxFileBytes(String name) =>
     name == 'glitch_browse_layout.json' ? 262144 : 65536;

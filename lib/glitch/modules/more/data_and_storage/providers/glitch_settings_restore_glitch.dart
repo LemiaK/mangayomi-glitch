@@ -6,6 +6,7 @@ import 'package:mangayomi/glitch/services/translate/ai_api_glitch.dart';
 import 'package:mangayomi/glitch/providers/grid_extent_glitch.dart';
 import 'package:mangayomi/glitch/providers/chapter_number_notice_glitch.dart';
 import 'package:mangayomi/glitch/providers/browse_layout_glitch.dart';
+import 'package:mangayomi/glitch/services/color/color_model_glitch.dart';
 import 'package:mangayomi/glitch/services/translate/page_translate_glitch.dart';
 import 'package:mangayomi/glitch/services/extension_reading_glitch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,6 +80,8 @@ Future<void> restoreGlitchSettingsGlitch(
     ocrPreloadSettingProviderGlitch,
     mangaUpscaleProviderGlitch,
     mangaUpscaleOverrideProviderGlitch,
+    mangaColorProviderGlitch,
+    mangaColorOverrideProviderGlitch,
     extensionMangaUpscaleProviderGlitch,
     extensionVideoUpscaleProviderGlitch,
     downloadUpscaleProviderGlitch,

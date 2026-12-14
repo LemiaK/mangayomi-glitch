@@ -234,6 +234,7 @@ UChapDataPreload upscaledPageGlitch(
   UChapDataPreload data,
   String path, {
   Rect? cropRect,
+  double scale = 2,
 }) {
   final rect = data.srcRect ?? cropRect;
   return UChapDataPreload(
@@ -250,10 +251,10 @@ UChapDataPreload upscaledPageGlitch(
     srcRect: rect == null
         ? null
         : Rect.fromLTRB(
-            rect.left * 2,
-            rect.top * 2,
-            rect.right * 2,
-            rect.bottom * 2,
+            rect.left * scale,
+            rect.top * scale,
+            rect.right * scale,
+            rect.bottom * scale,
           ),
     localImagePath: path,
   )..resolvedFilePath = path;
@@ -274,8 +275,17 @@ class MangaUpscaleGlitch extends ConsumerStatefulWidget {
     this.visible = true,
     this.cropBorders = false,
     this.controller,
+    this.original,
+    this.hold = false,
   });
   final UChapDataPreload data;
+
+  /// The page as published, when [data] is another rendition of it. [image]
+  /// belongs to this one, and so does the translation laid over the page.
+  final UChapDataPreload? original;
+
+  /// Whether to wait, because [data] is about to be replaced.
+  final bool hold;
   final ImageProvider image;
   final UpscaleBuilderGlitch builder;
   final bool visible;
@@ -323,13 +333,19 @@ class _MangaUpscaleGlitchState extends ConsumerState<MangaUpscaleGlitch>
   void didUpdateWidget(covariant MangaUpscaleGlitch old) {
     super.didUpdateWidget(old);
     if (widget.data != old.data || widget.cropBorders != old.cropBorders) {
-      if (widget.data == old.data && _enhanced != null) _captureView(0.5);
+      final samePage =
+          (widget.original ?? widget.data) == (old.original ?? old.data);
+      if (samePage && _enhanced != null) {
+        _captureView(0.5);
+      } else if (samePage && widget.data != old.data) {
+        _captureView(1);
+      }
       _cancel();
       releaseDecodedPageGlitch(_enhanced);
       _enhanced = null;
       _downloaded = false;
       _failure = null;
-      if (widget.data != old.data) _restore = null;
+      if (!samePage) _restore = null;
       _cacheChecked = false;
       _checkingCache = false;
       _cacheEpoch++;
@@ -385,7 +401,8 @@ class _MangaUpscaleGlitchState extends ConsumerState<MangaUpscaleGlitch>
   }
 
   void _schedule() {
-    if (_downloaded ||
+    if (widget.hold ||
+        _downloaded ||
         _mode == MangaUpscaleModeGlitch.off ||
         _background ||
         _enhanced != null ||
@@ -615,7 +632,7 @@ class _MangaUpscaleGlitchState extends ConsumerState<MangaUpscaleGlitch>
         child,
         Positioned.fill(
           child: PageTranslateOverlayGlitch(
-            data: widget.data,
+            data: widget.original ?? widget.data,
             image: widget.image,
             controller: widget.controller,
             visible: widget.visible,

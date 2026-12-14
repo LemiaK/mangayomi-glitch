@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/src/min_subsampling_image_view.dart';
 import 'package:mangayomi/utils/extensions/others.dart';
 
-import 'upscale_glitch.dart';
+import 'color_page_glitch.dart';
 
 extension ImageViewVerticalGlitch on MinSubsamplingImage {
-  Widget upscaleVerticalGlitch(WidgetRef ref) => MangaUpscaleGlitch(
+  Widget upscaleVerticalGlitch(WidgetRef ref) => MangaColorGlitch(
     data: data,
     cropBorders: cropBorders,
     image: data.getImageProvider(ref, false),

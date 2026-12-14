@@ -1,3 +1,5 @@
+import 'package:mangayomi/glitch/modules/more/settings/color_settings_glitch.dart';
+import 'package:mangayomi/glitch/services/color/color_model_glitch.dart';
 import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/glitch/modules/reader_common/translation_summary_glitch.dart';
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
@@ -48,6 +50,19 @@ class MangaReaderSettingsGlitch extends StatelessWidget {
                 ),
               ],
             ),
+            if (colorSupportedGlitch)
+              ShioriSettingsGroup(
+                title: ko ? '컬러화' : 'Color',
+                children: [
+                  MangaColorTileGlitch(mangaId: mangaId),
+                  GlitchSettingsLinkRowGlitch(
+                    section: 'color',
+                    title: ko ? '컬러화 설정' : 'Color settings',
+                    subtitle: ko ? '모델 다운로드와 관리' : 'Download and manage models',
+                    icon: Symbols.palette_rounded,
+                  ),
+                ],
+              ),
             ShioriSettingsGroup(
               title: ko ? '번역' : 'Translation',
               children: [

@@ -1,5 +1,6 @@
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
 import 'package:shiori/shiori.dart';
+import 'package:mangayomi/glitch/services/color/color_model_glitch.dart';
 import 'package:mangayomi/glitch/services/translate/page_translate_glitch.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import 'package:mangayomi/repositories/manga_repository.dart';
 
 Future<void> resetIndividualReaderSettingsGlitch() async {
   await MangaUpscaleOverrideGlitch.resetAll();
+  await MangaColorOverrideGlitch.resetAll();
   await PageTranslateOverrideGlitch.resetAll();
   await settingsRepository.update((settings) {
     settings.personalReaderModeList = [];
@@ -46,8 +48,8 @@ class _ReaderSettingsResetTileGlitchState
                 context,
                 title: title,
                 message: ko
-                    ? '모든 시리즈의 업스케일·번역·읽기 방식·페이지 방식·자동 스크롤 설정을 초기화합니다. 전역 설정과 읽기 진행도는 유지됩니다.'
-                    : 'Resets per-series upscale, translation, reading mode, page mode and auto-scroll settings. Global settings and reading progress are preserved.',
+                    ? '모든 시리즈의 업스케일·컬러화·번역·읽기 방식·페이지 방식·자동 스크롤 설정을 초기화합니다. 전역 설정과 읽기 진행도는 유지됩니다.'
+                    : 'Resets per-series upscale, color, translation, reading mode, page mode and auto-scroll settings. Global settings and reading progress are preserved.',
                 confirmLabel: ko ? '초기화' : 'Reset',
                 cancelLabel: ko ? '취소' : 'Cancel',
                 destructive: true,
@@ -63,6 +65,7 @@ class _ReaderSettingsResetTileGlitchState
               } finally {
                 if (mounted) {
                   ref.invalidate(mangaUpscaleOverrideProviderGlitch);
+                  ref.invalidate(mangaColorOverrideProviderGlitch);
                   ref.invalidate(pageTranslateOverrideProviderGlitch);
                   setState(() => _busy = false);
                   botToast(

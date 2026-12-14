@@ -13,6 +13,7 @@ extension _ReaderViewGlitch on _MangaChapterPageGalleryState {
     _previousChapterGlitch.dispose();
     _remoteProgressGlitch.dispose();
     _upscalePrefetchGlitch.reset();
+    _colorPrefetchGlitch.reset();
     _translatePrefetchGlitch.reset();
     _castControllerGlitch.stopOwner(
       'manga/${identityHashCode(this)}/${chapter.id}',
@@ -68,6 +69,7 @@ extension _ReaderViewGlitch on _MangaChapterPageGalleryState {
       unawaited(prefetchPagesInOrder());
     } else if (state != AppLifecycleState.inactive) {
       _upscalePrefetchGlitch.reset();
+      _colorPrefetchGlitch.reset();
       _translatePrefetchGlitch.reset();
       ++_prefetchSessionIdGlitch;
     }
@@ -102,6 +104,11 @@ extension _ReaderViewGlitch on _MangaChapterPageGalleryState {
       _isViewFunction,
     );
     _upscalePrefetchGlitch.listenSettings(
+      ref,
+      chapter.mangaId,
+      prefetchPagesInOrder,
+    );
+    _colorPrefetchGlitch.listenSettings(
       ref,
       chapter.mangaId,
       prefetchPagesInOrder,

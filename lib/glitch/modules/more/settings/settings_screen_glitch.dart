@@ -1,3 +1,6 @@
+import 'package:mangayomi/glitch/modules/more/settings/color_settings_glitch.dart';
+import 'package:mangayomi/glitch/services/color/color_model_glitch.dart';
+
 import 'general/widgets/novel_tts_tiles_glitch.dart';
 
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
@@ -103,6 +106,15 @@ class GlitchSectionGlitch {
         final manga => '${ko ? '만화' : 'Manga'} · $manga',
       },
     ),
+    if (colorSupportedGlitch)
+      GlitchSectionGlitch(
+        'color',
+        '컬러화',
+        'Color',
+        Symbols.palette_rounded,
+        () => const [ColorSettingsGlitch()],
+        summary: colorSummaryGlitch,
+      ),
     GlitchSectionGlitch(
       'translate',
       '번역',
@@ -239,7 +251,11 @@ class GlitchSectionGlitch {
 class GlitchSettingsScreen extends StatelessWidget {
   const GlitchSettingsScreen({super.key});
 
-  static const features = ['upscale', 'translate'];
+  static final features = [
+    'upscale',
+    if (colorSupportedGlitch) 'color',
+    'translate',
+  ];
 
   @override
   Widget build(BuildContext context) {

@@ -1,5 +1,8 @@
 import 'package:mangayomi/glitch/repositories/title_settings_files_glitch.dart'
-    show wipeTitleSettingsGlitch, mangaUpscaleOverridesDirGlitch;
+    show
+        wipeTitleSettingsGlitch,
+        mangaColorOverridesDirGlitch,
+        mangaUpscaleOverridesDirGlitch;
 export 'package:mangayomi/glitch/repositories/title_settings_files_glitch.dart'
     show wipeTitleSettingsGlitch;
 
@@ -259,6 +262,7 @@ Future<int> cleanTitleSettingsGlitch(Set<int> liveIds) async {
   for (final name in [
     pageTranslateOverridesDirGlitch,
     'glitch_manga_upscale_overrides',
+    mangaColorOverridesDirGlitch,
   ]) {
     final dir = Directory('${root.path}/$name');
     if (!await dir.exists()) continue;

@@ -34,6 +34,7 @@ class MainActivity: FlutterFragmentActivity() {
         PageTranslateGlitch.attach(this, flutterEngine) // GLITCH
         PageOcrGlitch.attach(this, flutterEngine) // GLITCH
         NpuUpscaleGlitch.attach(this, flutterEngine) // GLITCH
+        ColorGlitch.attach(this, flutterEngine) // GLITCH
         TtsEnginesGlitch.attach(this, flutterEngine.dartExecutor.binaryMessenger) // GLITCH
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

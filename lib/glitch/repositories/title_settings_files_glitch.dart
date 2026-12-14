@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 const pageTranslateOverridesDirGlitch = 'glitch_page_translate_overrides';
 const mangaUpscaleOverridesDirGlitch = 'glitch_manga_upscale_overrides';
+const mangaColorOverridesDirGlitch = 'glitch_manga_color_overrides';
 final pageTranslateWritesGlitch = DbWriteQueue();
 final mangaUpscaleWritesGlitch = DbWriteQueue();
 
@@ -23,5 +24,6 @@ Future<void> wipeTitleSettingsGlitch(int mangaId) async {
   await Future.wait([
     deleteTitleSettingFileGlitch(mangaUpscaleOverridesDirGlitch, mangaId),
     deleteTitleSettingFileGlitch(pageTranslateOverridesDirGlitch, mangaId),
+    deleteTitleSettingFileGlitch(mangaColorOverridesDirGlitch, mangaId),
   ]);
 }

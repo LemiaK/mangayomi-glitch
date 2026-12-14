@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:mangayomi/glitch/services/color/color_catalog_glitch.dart';
+
 import 'model_catalog_glitch.dart';
 import 'upscale_glitch.dart';
 
@@ -28,7 +30,9 @@ class UpscaleModelStoreGlitch extends ChangeNotifier {
                : Platform.isIOS || Platform.isMacOS
                ? 'apple'
                : 'desktop'),
-       catalog = catalog ?? upscaleModelCatalogGlitch;
+       catalog =
+           catalog ??
+           const {...upscaleModelCatalogGlitch, ...colorModelCatalogGlitch};
 
   static final instance = UpscaleModelStoreGlitch();
   final Future<Directory> Function() directory;
@@ -107,6 +111,7 @@ class UpscaleModelStoreGlitch extends ChangeNotifier {
         if (mode.hasModel) mode.nativeMode,
       20,
       21,
+      ...colorModelIdsGlitch,
     ]) {
       if (!catalog.containsKey(bundleName(mode))) {
         final stale = Directory('${_root!.path}/$mode');
@@ -204,6 +209,7 @@ class UpscaleModelStoreGlitch extends ChangeNotifier {
     }
     final metadata = spec(mode);
     final asset = assetPathFor(mode);
+    final url = metadata['url'] as String?;
     final file = File('${_root!.path}/$mode.zip.part');
     final staged = Directory('${_root!.path}/$mode.part');
     final target = Directory('${_root!.path}/$mode');
@@ -220,7 +226,7 @@ class UpscaleModelStoreGlitch extends ChangeNotifier {
         client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
         _clients[mode] = client;
         final request = await client.getUrl(
-          Uri.parse('$baseUrl/${bundleName(mode)}.zip'),
+          Uri.parse(url ?? '$baseUrl/${bundleName(mode)}.zip'),
         );
         final response = await request.close().timeout(
           const Duration(seconds: 30),
@@ -271,11 +277,17 @@ class UpscaleModelStoreGlitch extends ChangeNotifier {
       }
       stage = 'extract';
       if (await staged.exists()) await staged.delete(recursive: true);
-      await compute(extractUpscaleModelGlitch, (
-        file.path,
-        staged.path,
-        metadata,
-      ));
+      if (url == null) {
+        await compute(extractUpscaleModelGlitch, (
+          file.path,
+          staged.path,
+          metadata,
+        ));
+      } else {
+        final name = (metadata['files'] as Map).keys.single;
+        await staged.create(recursive: true);
+        await file.rename('${staged.path}/$name');
+      }
       if (_cancelled.contains(mode)) throw StateError('Cancelled');
       stage = 'install';
       if (await target.exists()) await target.delete(recursive: true);
@@ -338,6 +350,9 @@ class UpscaleModelStoreGlitch extends ChangeNotifier {
   }
 }
 
+/// Whether [request]'s folder holds every file of the model as published. A
+/// model fetched as a single file was checked then; reading all of it again at
+/// each start would take seconds, so only its size is compared.
 bool verifyUpscaleModelGlitch((String, Map<String, dynamic>) request) {
   final (directory, spec) = request;
   final files = spec['files'] as Map;
@@ -368,7 +383,8 @@ bool verifyUpscaleModelGlitch((String, Map<String, dynamic>) request) {
         return false;
       }
       if (file.lengthSync() != entry.value['size'] ||
-          _sha256FileSync(file) != entry.value['sha256']) {
+          (!spec.containsKey('url') &&
+              _sha256FileSync(file) != entry.value['sha256'])) {
         return false;
       }
     } on FileSystemException {

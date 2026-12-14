@@ -6,6 +6,7 @@ import "package:mangayomi/glitch/modules/reader_common/reader_chapter_turn_glitc
 import 'package:mangayomi/glitch/providers/always_show_bars_glitch.dart'; // GLITCH
 import 'package:mangayomi/utils/extensions/others.dart'; // GLITCH
 import 'package:mangayomi/modules/widgets/custom_extended_image_provider.dart'; // GLITCH
+import 'package:mangayomi/glitch/modules/manga/reader/color_prefetch_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/modules/manga/reader/upscale_prefetch_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/modules/manga/reader/translate_prefetch_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/utils/duo_glitch.dart'; // GLITCH
@@ -459,6 +460,7 @@ class _MangaChapterPageGalleryState
     setState,
   ); // GLITCH
   final _upscalePrefetchGlitch = UpscalePrefetchGlitch(); // GLITCH
+  final _colorPrefetchGlitch = ColorPrefetchGlitch(); // GLITCH
   final _translatePrefetchGlitch = TranslatePrefetchGlitch(); // GLITCH
   int _prefetchSessionIdGlitch = 0; // GLITCH
   @override

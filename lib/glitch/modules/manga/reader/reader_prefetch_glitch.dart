@@ -51,7 +51,13 @@ extension _ReaderPrefetchGlitch on _MangaChapterPageGalleryState {
     final preloadAmount = ref.read(pagePreloadAmountStateProvider);
     // GLITCH
     final ahead = _translatePrefetchGlitch.aheadFor(
-      _upscalePrefetchGlitch.aheadFor(preloadAmount, upscaleMode),
+      _colorPrefetchGlitch.beginSession(
+        ref,
+        chapter.mangaId,
+        startIdx,
+        toUpscale: _upscalePrefetchGlitch.aheadFor(0, upscaleMode),
+        preload: _upscalePrefetchGlitch.aheadFor(preloadAmount, upscaleMode),
+      ),
     );
     final forwardLimit = (startIdx + ahead).clamp(0, pages.length - 1);
     final backwardLimit = (startIdx - max<int>(2, preloadAmount)).clamp(
@@ -101,13 +107,20 @@ extension _ReaderPrefetchGlitch on _MangaChapterPageGalleryState {
             await _previousChapterGlitch.preparePage(page, provider); // GLITCH
             if (!mounted || sessionId != _prefetchSessionIdGlitch) return;
             if (i >= pages.length || !identical(pages[i], page)) continue;
-            _upscalePrefetchGlitch.maybeAdd(
+            final pageKey = page.widgetKey(i);
+            void upscale(String? path) => _upscalePrefetchGlitch.maybeAdd(
               index: i,
-              pageKey: page.widgetKey(i), // GLITCH
+              pageKey: pageKey, // GLITCH
               startIdx: startIdx,
-              path: page.resolvedFilePath,
+              path: path,
               mode: upscaleMode,
             );
+            final colored = _colorPrefetchGlitch.add(i, page.resolvedFilePath);
+            if (colored == null) {
+              upscale(page.resolvedFilePath);
+            } else {
+              unawaited(colored.then(upscale));
+            }
             _translatePrefetchGlitch.maybeAdd(
               index: i,
               startIdx: startIdx,

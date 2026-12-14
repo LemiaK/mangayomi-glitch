@@ -95,7 +95,11 @@ void main() {
         'onnxruntime-android-qnn:${npuVersionsGlitch.split('-').first}"',
       ),
     );
-    expect(gradle, contains('"**/libQnn*.so", "**/libonnxruntime.so"'));
+    // Page coloring runs on the engine in the app, on 64-bit devices only.
+    expect(
+      gradle,
+      contains('"**/libQnn*.so", "**/armeabi-v7a/libonnxruntime.so"'),
+    );
     expect(RegExp(r'^[0-9a-f]{64}$').hasMatch(npuBundleHashGlitch), isTrue);
     expect(npuBundleSizeGlitch, greaterThan(0));
     expect(gpuVersionsGlitch, '${npuVersionsGlitch.split('-').first}-webgpu');

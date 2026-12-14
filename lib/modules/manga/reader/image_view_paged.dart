@@ -1,4 +1,4 @@
-import 'package:mangayomi/glitch/modules/manga/reader/upscale_glitch.dart'; // GLITCH
+import 'package:mangayomi/glitch/modules/manga/reader/color_page_glitch.dart'; // GLITCH
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -298,8 +298,8 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
     } else {
       Widget viewGlitch(UChapDataPreload data, int scale, VoidCallback ready) => ssiv.SubsamplingScaleImageView( // GLITCH
         imageIdentityGlitch: widget.data,
-        image: scale == 1 ? image : FileImage(File(data.localImagePath!)),
-        resolvedFilePath: scale == 1 ? _resolvedFilePath : data.resolvedFilePath,
+        image: identical(data, widget.data) ? image : FileImage(File(data.localImagePath!)),
+        resolvedFilePath: identical(data, widget.data) ? _resolvedFilePath : data.resolvedFilePath,
         preloadData: data,
         colorBlendMode: colorBlendMode,
         color: color,
@@ -319,7 +319,7 @@ class _ImageViewPagedState extends ConsumerState<ImageViewPaged> {
         doubleTapZoomDuration: _doubleTapAnimationDuration(),
         onReady: () { ready(); _checkLandscapeZoom(); }, // GLITCH
       );
-      content = MangaUpscaleGlitch(data: widget.data, cropBorders: cropBorders, image: image, visible: widget.isVisible, controller: widget.controller, builder: viewGlitch); // GLITCH
+      content = MangaColorGlitch(data: widget.data, cropBorders: cropBorders, image: image, visible: widget.isVisible, controller: widget.controller, builder: viewGlitch); // GLITCH
     }
 
     if (pageBgColor != null) {
