@@ -3,6 +3,7 @@ import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/glitch/providers/prefetch_amount_glitch.dart';
 import 'package:mangayomi/glitch/repositories/title_settings_files_glitch.dart';
 import 'package:mangayomi/glitch/services/atomic_json_glitch.dart';
 import 'package:mangayomi/glitch/services/file_setting_glitch.dart';
@@ -14,16 +15,19 @@ bool colorSupportedGlitch = Abi.current() == Abi.androidArm64;
 
 /// The models that colour black-and-white pages on this device.
 enum ColorModelGlitch {
-  off(0, ''),
-  v6(30, 'Manga Light Colorizer V6'),
-  unet(31, 'ColorUNet Manga 61M'),
-  int8(32, 'Manga Colorization INT8');
+  off(0, '', ''),
+  v6(30, 'Manga Light Colorizer V6', 'Light V6'),
+  unet(31, 'ColorUNet Manga 61M', 'ColorUNet'),
+  int8(32, 'Manga Colorization INT8', 'INT8');
 
-  const ColorModelGlitch(this.id, this.label);
+  const ColorModelGlitch(this.id, this.label, this.short);
 
   /// Its id in the model store.
   final int id;
   final String label;
+
+  /// The name laid over a page.
+  final String short;
 
   static const models = [v6, unet, int8];
 
@@ -116,6 +120,73 @@ class MangaColorOverrideGlitch extends AsyncNotifier<ColorModelGlitch?> {
       });
 }
 
+/// The models to offer wherever one is picked: the downloaded ones. Null
+/// until it is known which those are.
+final colorModelChoicesProviderGlitch = Provider<List<ColorModelGlitch>?>((
+  ref,
+) {
+  final installed = ref.watch(installedUpscaleModelsProviderGlitch).value;
+  if (installed == null) return null;
+  return [
+    for (final model in ColorModelGlitch.models)
+      if (installed.contains(model.id)) model,
+  ];
+});
+
+/// How many pages after the current one are colored ahead of time.
+final colorPrefetchAmountProviderGlitch =
+    AsyncNotifierProvider<ColorPrefetchAmountGlitch, int>(
+      ColorPrefetchAmountGlitch.new,
+    );
+
+class ColorPrefetchAmountGlitch extends PrefetchAmountNotifierGlitch {
+  ColorPrefetchAmountGlitch() : super('glitch_color_prefetch', 3);
+}
+
+/// What the reader shows about coloring.
+enum ColorOptionGlitch {
+  label,
+  queue;
+
+  bool get defaultValue => this == label;
+  String title(bool ko) => switch (this) {
+    label => ko ? '컬러화 문구 표시' : 'Show color label',
+    queue => ko ? '컬러화 대기 표시' : 'Show color queue',
+  };
+}
+
+final colorOptionProviderGlitch =
+    AsyncNotifierProvider.family<
+      ColorOptionSettingGlitch,
+      bool,
+      ColorOptionGlitch
+    >(ColorOptionSettingGlitch.new);
+
+class ColorOptionSettingGlitch extends AsyncNotifier<bool>
+    with SerialWritesGlitch<bool> {
+  ColorOptionSettingGlitch(this.option);
+  final ColorOptionGlitch option;
+  String get _name => 'glitch_color_${option.name}';
+
+  @override
+  Future<bool> build() async {
+    try {
+      return switch (await (await _file(_name)).readAsString()) {
+        'true' => true,
+        'false' => false,
+        _ => option.defaultValue,
+      };
+    } on FileSystemException {
+      return option.defaultValue;
+    }
+  }
+
+  Future<void> set(bool value) => writeGlitch(() async {
+    await writeTextFileGlitch(await _file(_name), '$value');
+    return value;
+  });
+}
+
 /// What is chosen for a series, downloaded or not.
 final requestedMangaColorProviderGlitch =
     Provider.family<ColorModelGlitch, int?>((ref, mangaId) {
@@ -133,8 +204,17 @@ final effectiveMangaColorProviderGlitch =
     Provider.family<ColorModelGlitch, int?>((ref, mangaId) {
       final model = ref.watch(requestedMangaColorProviderGlitch(mangaId));
       if (model == ColorModelGlitch.off) return model;
-      final installed = ref.watch(installedUpscaleModelsProviderGlitch).value;
-      return installed?.contains(model.id) == true
-          ? model
-          : ColorModelGlitch.off;
+      final choices = ref.watch(colorModelChoicesProviderGlitch);
+      return choices?.contains(model) == true ? model : ColorModelGlitch.off;
     });
+
+/// Whether a series' model is chosen but not on this device.
+final mangaColorMissingProviderGlitch = Provider.family<bool, int?>((
+  ref,
+  mangaId,
+) {
+  final model = ref.watch(requestedMangaColorProviderGlitch(mangaId));
+  if (model == ColorModelGlitch.off) return false;
+  final choices = ref.watch(colorModelChoicesProviderGlitch);
+  return choices != null && !choices.contains(model);
+});

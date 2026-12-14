@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
 
 import 'package:mangayomi/glitch/services/upscale/upscale_glitch.dart';
+import 'package:mangayomi/glitch/services/color/color_model_glitch.dart';
 import 'package:mangayomi/glitch/services/upscale/upscale_log_glitch.dart';
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
 import 'package:mangayomi/glitch/utils/toast_glitch.dart';
@@ -88,7 +89,7 @@ class _UpscaleLogScreenGlitchState extends State<UpscaleLogScreenGlitch> {
                             ko ? '모델 로그 기록' : 'Record model activity',
                           ),
                           subtitle: Text(
-                            ko ? '체크한 동안 업스케일 결과를 이 기기에 저장합니다.' : 'Save upscale results on this device while checked.',
+                            ko ? '체크한 동안 업스케일과 컬러화 결과를 이 기기에 저장합니다.' : 'Save upscale and color results on this device while checked.',
                           ),
                           value: _store.enabled,
                           onChanged: _saving
@@ -113,8 +114,8 @@ class _UpscaleLogScreenGlitchState extends State<UpscaleLogScreenGlitch> {
                       title: ko ? '저장된 로그 없음' : 'No saved logs',
                       subtitle: _store.enabled
                           ? (ko
-                                ? '다음 업스케일 결과부터 여기에 표시됩니다.'
-                                : 'Results appear here after the next upscale.')
+                                ? '다음 처리 결과부터 여기에 표시됩니다.'
+                                : 'Results appear here after the next page.')
                           : (ko
                                 ? '모델 로그 기록을 켜면 결과가 저장됩니다.'
                                 : 'Turn on Record model activity to save results.'),
@@ -143,9 +144,14 @@ class _UpscaleLogRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final success = entry.failure == null;
     final mode = MangaUpscaleModeGlitch.fromNative(entry.mode);
-    final model = mode == MangaUpscaleModeGlitch.off
-        ? (ko ? '알 수 없는 모델' : 'Unknown model')
-        : mode.title(ko);
+    final color = ColorModelGlitch.models
+        .where((model) => model.id == entry.mode)
+        .firstOrNull;
+    final model =
+        color?.label ??
+        (mode == MangaUpscaleModeGlitch.off
+            ? (ko ? '알 수 없는 모델' : 'Unknown model')
+            : mode.title(ko));
     final backend = switch (entry.backend) {
       'assistant' => ko ? '글리치 어시스턴트' : 'Glitch Assistant',
       'npu' => 'NPU',
@@ -168,6 +174,8 @@ class _UpscaleLogRow extends StatelessWidget {
       'remote' => ko ? '서버 처리 실패' : 'Server processing failed',
       'remote_only' => ko ? '서버 연결 필요' : 'Server connection needed',
       'source' => ko ? '원본 이미지가 없거나 변경됨' : 'Source image missing or changed',
+      'memory' => ko ? '메모리 부족' : 'Not enough memory',
+      'color' => ko ? '컬러화 처리 실패' : 'Coloring failed',
       _ => ko ? '업스케일 처리 실패' : 'Upscale processing failed',
     };
     final requested = MangaUpscaleModeGlitch.fromNative(

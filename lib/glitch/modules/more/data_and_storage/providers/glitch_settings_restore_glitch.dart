@@ -81,6 +81,8 @@ Future<void> restoreGlitchSettingsGlitch(
     mangaUpscaleProviderGlitch,
     mangaUpscaleOverrideProviderGlitch,
     mangaColorProviderGlitch,
+    colorPrefetchAmountProviderGlitch,
+    colorOptionProviderGlitch,
     mangaColorOverrideProviderGlitch,
     extensionMangaUpscaleProviderGlitch,
     extensionVideoUpscaleProviderGlitch,

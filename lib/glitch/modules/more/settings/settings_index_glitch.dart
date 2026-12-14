@@ -21,6 +21,10 @@ const _color = [
   ('흑백 만화 컬러화', 'Color manga', 'color'),
   ('컬러화 모델', 'Color model', 'color'),
   ('컬러화 모델 관리', 'Manage color models', 'color'),
+  ('미리 컬러화할 수량', 'Color ahead', 'color'),
+  ('컬러화 문구 표시', 'Show color label', 'color'),
+  ('컬러화 대기 표시', 'Show color queue', 'color'),
+  ('컬러화 캐시 삭제', 'Delete color cache', 'color'),
 ];
 
 final settingsIndexGlitch = <SettingsEntry>[

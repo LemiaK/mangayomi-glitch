@@ -34,7 +34,8 @@ object ColorGlitch {
 
     // What "run" answers with.
     private const val DONE = 0
-    private const val LEFT_AS_IS = 1
+    private const val IN_COLOR = 1
+    private const val TOO_LARGE = 2
     private const val FAILED = -1
     private const val CANCELLED = -2
     private const val NO_MEMORY = -3
@@ -95,6 +96,7 @@ object ColorGlitch {
                     synchronized(lock) { jobs.add(id) }
                     main.removeCallbacks(release)
                     executor.execute {
+                        var problem: Throwable? = null
                         val status = try {
                             run(app, id, kind, model, source, target, runtime)
                         } catch (e: OutOfMemoryError) {
@@ -102,6 +104,7 @@ object ColorGlitch {
                             NO_MEMORY
                         } catch (e: Throwable) {
                             if (active(id)) Log.w(TAG, "run $kind", e)
+                            problem = e
                             FAILED
                         }
                         val answer = if (active(id)) status else CANCELLED
@@ -110,7 +113,9 @@ object ColorGlitch {
                         main.post {
                             main.removeCallbacks(release)
                             main.postDelayed(release, IDLE_MS)
-                            result.success(answer)
+                            val reason = problem
+                            if (answer == FAILED && reason != null) result.error("color", reason.toString(), null)
+                            else result.success(answer)
                         }
                     }
                 }
@@ -164,13 +169,13 @@ object ColorGlitch {
         val height = bounds.outHeight
         if (width <= 0 || height <= 0) return FAILED
         // A long strip would be shrunk to nothing.
-        if (width.toLong() * height > MAX_PIXELS || max(width, height).toDouble() / min(width, height) > MAX_ASPECT) return LEFT_AS_IS
+        if (width.toLong() * height > MAX_PIXELS || max(width, height).toDouble() / min(width, height) > MAX_ASPECT) return TOO_LARGE
         val bitmap = BitmapFactory.decodeFile(source, BitmapFactory.Options().apply {
             inPreferredConfig = Bitmap.Config.ARGB_8888
             inMutable = true
         }) ?: return FAILED
         try {
-            if (inColor(bitmap)) return LEFT_AS_IS
+            if (inColor(bitmap)) return IN_COLOR
             val started = System.nanoTime()
             val ink = ink(bitmap)
             if (!active(id)) return CANCELLED

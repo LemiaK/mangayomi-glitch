@@ -54,8 +54,8 @@ extension _ReaderPrefetchGlitch on _MangaChapterPageGalleryState {
       _colorPrefetchGlitch.beginSession(
         ref,
         chapter.mangaId,
+        pages,
         startIdx,
-        toUpscale: _upscalePrefetchGlitch.aheadFor(0, upscaleMode),
         preload: _upscalePrefetchGlitch.aheadFor(preloadAmount, upscaleMode),
       ),
     );

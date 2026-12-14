@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mangayomi/glitch/modules/manga/reader/color_status_glitch.dart';
 import 'package:mangayomi/glitch/modules/manga/reader/crop_rect_glitch.dart';
 import 'package:mangayomi/glitch/modules/manga/reader/decoded_page_cache_glitch.dart';
 import 'package:mangayomi/glitch/modules/manga/reader/page_curl_glitch.dart';
 import 'package:mangayomi/glitch/modules/manga/reader/upscale_glitch.dart';
 import 'package:mangayomi/glitch/services/color/color_engine_glitch.dart';
 import 'package:mangayomi/glitch/services/color/color_model_glitch.dart';
+import 'package:mangayomi/glitch/services/upscale/upscale_engine_glitch.dart'
+    show UpscaleStageGlitch;
 import 'package:mangayomi/glitch/utils/locale_glitch.dart';
 import 'package:mangayomi/modules/manga/reader/subsampling_scale_image_view/subsampling_scale_image_view.dart';
 import 'package:mangayomi/services/http/custom_extended_image_provider.dart';
@@ -76,7 +79,12 @@ class _MangaColorGlitchState extends ConsumerState<MangaColorGlitch> {
   }
 
   Future<void> _start() async {
-    final request = ColorRequestGlitch(background: !widget.visible);
+    final request = ColorRequestGlitch(
+      background: !widget.visible,
+      onStage: () {
+        if (mounted) setState(() {});
+      },
+    );
     _request = request;
     final data = widget.data;
     final crop = widget.cropBorders && data.srcRect == null;
@@ -125,13 +133,44 @@ class _MangaColorGlitchState extends ConsumerState<MangaColorGlitch> {
         !widget.data.isTransitionPage) {
       unawaited(_start());
     }
+    final missing = ref.watch(
+      mangaColorMissingProviderGlitch(widget.data.chapter?.mangaId),
+    );
     final ko = context.koGlitch;
-    final status = switch (_outcome) {
-      ColorOutcomeGlitch.failed => ko ? '컬러화 실패' : 'Could not color',
-      ColorOutcomeGlitch.noMemory =>
-        ko ? '메모리가 부족해 컬러화하지 못함' : 'Not enough memory to color',
-      null when _working => ko ? '컬러화 중' : 'Coloring',
-      _ => null,
+    final name = model.short;
+    final (label, stage) = switch (_outcome) {
+      _ when missing => (
+        ko ? '원본 · 컬러화 모델 없음' : 'Original · No color model',
+        UpscaleStageGlitch.failed,
+      ),
+      ColorOutcomeGlitch.colored => (
+        ko ? '컬러화 완료 · $name' : 'Colored · $name',
+        UpscaleStageGlitch.ready,
+      ),
+      ColorOutcomeGlitch.inColor => (
+        ko ? '원본 · 이미 컬러' : 'Original · In color',
+        null,
+      ),
+      ColorOutcomeGlitch.tooLong => (
+        ko ? '원본 · 긴 페이지' : 'Original · Long page',
+        null,
+      ),
+      ColorOutcomeGlitch.noMemory => (
+        ko ? '원본 · 메모리 부족' : 'Original · Not enough memory',
+        UpscaleStageGlitch.failed,
+      ),
+      ColorOutcomeGlitch.failed => (
+        ko ? '원본 · 컬러화 실패' : 'Original · Coloring failed',
+        UpscaleStageGlitch.failed,
+      ),
+      _ when _request?.running == true => (
+        ko ? '컬러화 중 · $name' : 'Coloring · $name',
+        UpscaleStageGlitch.processing,
+      ),
+      _ => (
+        ko ? '컬러화 대기 · $name' : 'Waiting to color · $name',
+        UpscaleStageGlitch.waiting,
+      ),
     };
     return Stack(
       fit: StackFit.passthrough,
@@ -146,21 +185,13 @@ class _MangaColorGlitchState extends ConsumerState<MangaColorGlitch> {
           cropBorders: widget.cropBorders,
           controller: widget.controller,
         ),
-        if (status != null)
+        if ((model != ColorModelGlitch.off || missing) &&
+            !widget.data.isTransitionPage)
           Positioned(
             left: ShioriSpace.s12,
             bottom: ShioriSpace.s8,
             child: PageCurlOverlayGlitch(
-              child: ShioriStatusPill(
-                children: [
-                  Text(
-                    status,
-                    style: context.shiori.text.badge.copyWith(
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
+              child: ColorStatusGlitch(label: label, stage: stage),
             ),
           ),
       ],

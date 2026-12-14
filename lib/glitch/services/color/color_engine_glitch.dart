@@ -8,14 +8,18 @@ import 'package:mangayomi/glitch/providers/neural_engine_glitch.dart';
 import 'package:mangayomi/glitch/services/color/color_model_glitch.dart';
 import 'package:mangayomi/glitch/services/download_manager/upscaled_image_glitch.dart';
 import 'package:mangayomi/glitch/services/upscale/model_store_glitch.dart';
+import 'package:mangayomi/glitch/services/upscale/upscale_log_glitch.dart';
 import 'package:mangayomi/utils/log/logger.dart';
 import 'package:path_provider/path_provider.dart';
 
 enum ColorOutcomeGlitch {
   colored,
 
-  /// The page has colours of its own, or is a long strip.
-  original,
+  /// The page has colours of its own.
+  inColor,
+
+  /// A long strip, which would be shrunk to nothing.
+  tooLong,
   failed,
   noMemory,
   cancelled,
@@ -35,10 +39,22 @@ typedef ColorProcessGlitch = Future<int> Function(
 /// Someone waiting for a page. Pages in [background] are not on screen yet and
 /// give way to the ones that are.
 class ColorRequestGlitch {
-  ColorRequestGlitch({this.background = false});
+  ColorRequestGlitch({this.background = false, this.onStage});
   bool background;
+
+  /// Called after [running] changed, never while widgets are being built.
+  final void Function()? onStage;
   bool get cancelled => _cancelled;
   bool _cancelled = false;
+
+  /// Whether the page is being colored now, rather than waiting its turn.
+  bool get running => _running;
+  bool _running = false;
+  void _run(bool running) {
+    if (_running == running) return;
+    _running = running;
+    if (onStage case final onStage?) scheduleMicrotask(onStage);
+  }
 }
 
 class _Task {
@@ -59,10 +75,13 @@ class ColorEngineGlitch {
     this.process = _native,
     this.cancelNative = _cancelNative,
     this._store,
+    this._log,
     this.cacheBytes = 256 * 1024 * 1024,
   });
 
-  static final instance = ColorEngineGlitch();
+  static final instance = ColorEngineGlitch(
+    log: UpscaleLogStoreGlitch.instance,
+  );
   static const _channel = MethodChannel('glitch/image_color');
 
   /// Part of every result's name; raise it when the same page and model would
@@ -73,6 +92,7 @@ class ColorEngineGlitch {
   final ColorProcessGlitch process;
   final void Function(int id) cancelNative;
   final int cacheBytes;
+  final UpscaleLogStoreGlitch? _log;
   final UpscaleModelStoreGlitch? _store;
   UpscaleModelStoreGlitch get store =>
       _store ?? UpscaleModelStoreGlitch.instance;
@@ -127,7 +147,7 @@ class ColorEngineGlitch {
         .toString();
     final settled = _settled[key];
     if (settled != null) return (outcome: settled, path: null);
-    final folder = Directory('${(await directory()).path}/glitch_color');
+    final folder = await _folder();
     await folder.create(recursive: true);
     final target = File('${folder.path}/$key.jpg');
     if (await target.exists()) {
@@ -143,9 +163,25 @@ class ColorEngineGlitch {
       () => _Task(key, source, model, target.path),
     );
     task.requests.add(request);
+    if (identical(task, _active) && !task.stopped) request._run(true);
     _pump();
     final result = await task.done.future;
     return request.cancelled ? cancelled : result;
+  }
+
+  Future<Directory> _folder() async =>
+      Directory('${(await directory()).path}/glitch_color');
+
+  /// Deletes every kept result; pages are colored anew when opened.
+  Future<void> clearCache() async {
+    _settled.clear();
+    final folder = await _folder();
+    if (!await folder.exists()) return;
+    await for (final file in folder.list()) {
+      try {
+        await file.delete();
+      } on FileSystemException catch (_) {}
+    }
   }
 
   void cancel(ColorRequestGlitch request) {
@@ -194,8 +230,13 @@ class ColorEngineGlitch {
     task
       ..stopped = false
       ..id = 0;
+    for (final request in task.requests) {
+      request._run(true);
+    }
     var outcome = ColorOutcomeGlitch.failed;
     String? model;
+    final log = await _log?.beginExecution().catchError((_) => null);
+    final watch = Stopwatch()..start();
     try {
       model = await store.acquire(task.model.id);
       if (task.stopped) {
@@ -211,7 +252,8 @@ class ColorEngineGlitch {
           part,
         )) {
           0 => ColorOutcomeGlitch.colored,
-          1 => ColorOutcomeGlitch.original,
+          1 => ColorOutcomeGlitch.inColor,
+          2 => ColorOutcomeGlitch.tooLong,
           -2 => ColorOutcomeGlitch.cancelled,
           -3 => ColorOutcomeGlitch.noMemory,
           _ => ColorOutcomeGlitch.failed,
@@ -226,10 +268,6 @@ class ColorEngineGlitch {
           }
           await _prune(File(task.target).parent);
         }
-        if (outcome == ColorOutcomeGlitch.original ||
-            outcome == ColorOutcomeGlitch.failed) {
-          _settled[task.key] = outcome;
-        }
       }
     } catch (error) {
       outcome = ColorOutcomeGlitch.failed;
@@ -237,7 +275,37 @@ class ColorEngineGlitch {
     } finally {
       if (model != null) store.release(task.model.id);
     }
+    final failure = switch (outcome) {
+      ColorOutcomeGlitch.failed => model == null ? 'model_missing' : 'color',
+      ColorOutcomeGlitch.noMemory => 'memory',
+      _ => null,
+    };
+    if (log != null &&
+        (failure != null || outcome == ColorOutcomeGlitch.colored)) {
+      unawaited(
+        _log!
+            .record(
+              UpscaleLogEntryGlitch(
+                time: DateTime.now(),
+                mode: task.model.id,
+                backend: 'native',
+                elapsed: watch.elapsed,
+                failure: failure,
+              ),
+              generation: log,
+            )
+            .catchError((_) {}),
+      );
+    }
+    if (outcome == ColorOutcomeGlitch.inColor ||
+        outcome == ColorOutcomeGlitch.tooLong ||
+        (outcome == ColorOutcomeGlitch.failed && model != null)) {
+      _settled[task.key] = outcome;
+    }
     _active = null;
+    for (final request in task.requests) {
+      request._run(false);
+    }
     if (outcome != ColorOutcomeGlitch.cancelled || task.requests.isEmpty) {
       _tasks.remove(task.key);
       task.done.complete((

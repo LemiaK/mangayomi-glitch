@@ -4,12 +4,14 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mangayomi/glitch/modules/manga/reader/color_page_glitch.dart';
+import 'package:mangayomi/glitch/modules/manga/reader/color_status_glitch.dart';
 import 'package:mangayomi/glitch/modules/manga/reader/upscale_glitch.dart';
 import 'package:mangayomi/glitch/modules/manga/reader/upscale_options_glitch.dart';
 import 'package:mangayomi/glitch/services/color/color_engine_glitch.dart';
 import 'package:mangayomi/glitch/services/color/color_model_glitch.dart';
 import 'package:mangayomi/services/reader/u_chap_data_preload.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shiori/shiori.dart';
 
 class _Engine extends ColorEngineGlitch {
   final requests = <(ColorRequestGlitch, String, ColorModelGlitch)>[];
@@ -53,11 +55,18 @@ class _Option extends UpscaleOptionSettingGlitch {
   Future<bool> build() async => false;
 }
 
+class _ColorOption extends ColorOptionSettingGlitch {
+  _ColorOption(super.option);
+  @override
+  Future<bool> build() async => option.defaultValue;
+}
+
 void main() {
   late _Engine engine;
   late List<(UChapDataPreload, int)> shown;
   late List<String> upscaled;
   late ProviderContainer container;
+  var missing = false;
   final model = NotifierProvider<_Model, ColorModelGlitch>(_Model.new);
 
   UChapDataPreload page(String path, {Rect? rect}) => UChapDataPreload(
@@ -74,6 +83,7 @@ void main() {
   );
 
   setUp(() {
+    missing = false;
     engine = _Engine();
     shown = [];
     upscaled = [];
@@ -82,6 +92,7 @@ void main() {
         colorEngineProviderGlitch.overrideWithValue(engine),
         effectiveMangaColorProviderGlitch(null)
             .overrideWith((ref) => ref.watch(model)),
+        mangaColorMissingProviderGlitch(null).overrideWith((ref) => missing),
         availableMangaUpscaleModesProviderGlitch.overrideWith(
           (ref) => MangaUpscaleModeGlitch.local,
         ),
@@ -89,6 +100,9 @@ void main() {
         for (final option in UpscaleOptionGlitch.values)
           upscaleOptionProviderGlitch(option)
               .overrideWith(() => _Option(option)),
+        for (final option in ColorOptionGlitch.values)
+          colorOptionProviderGlitch(option)
+              .overrideWith(() => _ColorOption(option)),
         upscaleRunnerProviderGlitch.overrideWithValue((_, path, _) async {
           upscaled.add(path);
           return null;
@@ -131,6 +145,22 @@ void main() {
     }
   }
 
+  Color dot(WidgetTester tester) => tester
+      .widget<ShioriStatusDot>(
+        find.byKey(const ValueKey('color-current-stage')),
+      )
+      .color;
+
+  testWidgets('a chosen model that is not on the device is named', (
+    tester,
+  ) async {
+    missing = true;
+    await pump(tester, page('/page.png'));
+    expect(find.text('Original · No color model'), findsOneWidget);
+    expect(dot(tester), ShioriStatusColors.failed);
+    expect(engine.requests, isEmpty);
+  });
+
   testWidgets('the colored page replaces the original, then is upscaled', (
     tester,
   ) async {
@@ -141,7 +171,8 @@ void main() {
     await settle(tester);
     expect(engine.requests.single.$2, '/page.png');
     expect(shown.last.$1, same(data));
-    expect(find.text('Coloring'), findsOneWidget);
+    expect(find.text('Waiting to color · Light V6'), findsOneWidget);
+    expect(dot(tester), Colors.white38);
     expect(upscaled, isEmpty, reason: 'the original is about to be replaced');
 
     engine.results.single.complete((
@@ -152,23 +183,25 @@ void main() {
     expect(shown.last.$1.localImagePath, '/colored.jpg');
     expect(shown.last.$1.srcRect, rect);
     expect(shown.last.$2, 1);
-    expect(find.text('Coloring'), findsNothing);
+    expect(find.text('Colored · Light V6'), findsOneWidget);
+    expect(dot(tester), ShioriStatusColors.ready);
     expect(upscaled, ['/colored.jpg']);
   });
 
-  testWidgets('a page left as it is goes on to upscaling without a note', (
+  testWidgets('a page in color says so and goes on to upscaling', (
     tester,
   ) async {
     container.read(model.notifier).set(ColorModelGlitch.int8);
     final data = page('/page.png');
     await pump(tester, data);
     engine.results.single.complete((
-      outcome: ColorOutcomeGlitch.original,
+      outcome: ColorOutcomeGlitch.inColor,
       path: null,
     ));
     await settle(tester);
     expect(shown.last.$1, same(data));
-    expect(find.byType(Text), findsNothing);
+    expect(find.text('Original · In color'), findsOneWidget);
+    expect(find.byKey(const ValueKey('color-current-stage')), findsNothing);
     expect(upscaled, ['/page.png']);
   });
 
@@ -192,6 +225,7 @@ void main() {
     await tester.pump();
     expect(shown.last.$1, same(data));
     expect(engine.requests, hasLength(2));
+    expect(find.byType(ColorStatusGlitch), findsNothing);
   });
 
   testWidgets('a page waits its turn until it is on screen', (tester) async {
@@ -214,7 +248,8 @@ void main() {
       path: null,
     ));
     await settle(tester);
-    expect(find.text('Not enough memory to color'), findsOneWidget);
+    expect(find.text('Original · Not enough memory'), findsOneWidget);
+    expect(dot(tester), ShioriStatusColors.failed);
     await pump(tester, data, visible: false);
     expect(engine.requests, hasLength(1));
     await pump(tester, data);

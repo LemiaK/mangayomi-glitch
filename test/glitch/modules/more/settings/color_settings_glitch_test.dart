@@ -77,9 +77,21 @@ void main() {
     );
   });
 
-  testWidgets('the page lists every model with its size and licence', (
-    tester,
-  ) async {
+  test('what the reader shows is remembered', () async {
+    final container = open({});
+    final queue = colorOptionProviderGlitch(ColorOptionGlitch.queue);
+    expect(await container.read(queue.future), isFalse);
+    expect(
+      await container.read(
+        colorOptionProviderGlitch(ColorOptionGlitch.label).future,
+      ),
+      isTrue,
+    );
+    await container.read(queue.notifier).set(true);
+    expect(await open({}).read(queue.future), isTrue);
+  });
+
+  testWidgets('only downloaded models can be chosen', (tester) async {
     tester.view
       ..physicalSize = const Size(412, 1400)
       ..devicePixelRatio = 1;
@@ -105,7 +117,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Download this model below.'), findsOneWidget);
+    expect(
+      find.text('Not on this device. Download it to color pages.'),
+      findsOneWidget,
+    );
     for (final model in ColorModelGlitch.models) {
       expect(find.text(model.label), findsWidgets);
       expect(find.textContaining(model.subtitle(false)), findsOneWidget);
@@ -115,7 +130,44 @@ void main() {
 
     await tester.tap(find.text('Color model'));
     await tester.pumpAndSettle();
-    expect(find.text('View original images'), findsOneWidget);
+    final choices = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(Text),
+          ),
+        )
+        .map((text) => text.data);
+    expect(choices, contains('Off'));
+    expect(choices, contains(ColorModelGlitch.unet.label));
+    expect(choices, isNot(contains(ColorModelGlitch.v6.label)));
+    expect(choices, isNot(contains(ColorModelGlitch.int8.label)));
+  });
+
+  testWidgets('without a model the row says what to do first', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        mangaColorProviderGlitch.overrideWith(_Nothing.new),
+        installedUpscaleModelsProviderGlitch.overrideWith((ref) async => {}),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: ColorSettingsGlitch()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Download a model first.'), findsOneWidget);
+    expect(find.text('No installed models'), findsOneWidget);
+    await tester.tap(find.text('Color model'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
   });
 
   test('the Glitch page offers it where it can run', () {
@@ -127,4 +179,9 @@ void main() {
 class _Chosen extends MangaColorSettingGlitch {
   @override
   Future<ColorModelGlitch> build() async => ColorModelGlitch.v6;
+}
+
+class _Nothing extends MangaColorSettingGlitch {
+  @override
+  Future<ColorModelGlitch> build() async => ColorModelGlitch.off;
 }

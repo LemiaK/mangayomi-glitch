@@ -9,6 +9,9 @@ import 'package:path_provider/path_provider.dart';
 const glitchBackupFilesGlitch = [
   'glitch_manga_upscale',
   'glitch_manga_color',
+  'glitch_color_prefetch',
+  'glitch_color_label',
+  'glitch_color_queue',
   'glitch_download_upscale',
   'glitch_upscale_label',
   'glitch_upscale_downloadLabel',
