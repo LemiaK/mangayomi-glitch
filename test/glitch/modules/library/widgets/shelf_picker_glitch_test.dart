@@ -222,6 +222,17 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('a work is taken out of the library from here', (tester) async {
+    final manga = work('a', favorite: true);
+    await open(tester, single: manga);
+    await tester.ensureVisible(find.text('보관함에서 빼기'));
+    await tester.pumpAndSettle();
+    await tap(tester, '보관함에서 빼기');
+    expect(db.mangas.getSync(manga.id!)!.favorite, isFalse);
+    expect(find.text('책장 고르기'), findsNothing);
+    await finish(tester);
+  });
+
   testWidgets('a new shelf is selected', (tester) async {
     final manga = work('a');
     await open(tester, single: manga);

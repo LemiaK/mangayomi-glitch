@@ -1,5 +1,6 @@
 // ignore_for_file: use_build_context_synchronously
 
+import 'package:mangayomi/glitch/utils/locale_glitch.dart'; // GLITCH
 import '../../glitch/modules/library/widgets/continue_shelf_glitch.dart'; // GLITCH
 import '../../glitch/modules/library/shelf/shelf_view_glitch.dart'; // GLITCH
 import '../../glitch/modules/library/shelf/shelf_view_setting_glitch.dart'; // GLITCH
@@ -711,12 +712,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
       builder: (context, ref, _) {
         final mangaIds = ref.watch(mangasListStateProvider);
         final l10n = context.l10n;
+        final ko = context.koGlitch; // GLITCH
         return BottomSelectBar(
           isVisible: ref.watch(isLongPressedStateProvider),
           actions: [
             BottomSelectButton(
               icon: const Icon(Symbols.label_rounded),
-              tooltip: l10n.set_categories,
+              tooltip: ko ? '책장 옮기기' : 'Move to shelf', // GLITCH
+              label: ko ? '책장' : 'Shelf', // GLITCH
               onPressed: () {
                 final List<Manga> bulkMangas = mangaIds
                     .map((id) => mangaRepository.getById(id))
@@ -732,6 +735,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             BottomSelectButton(
               icon: const Icon(Symbols.done_all_rounded),
               tooltip: l10n.mark_as_read,
+              label: ko ? '읽음' : 'Read', // GLITCH
               onPressed: () {
                 ref
                     .read(
@@ -747,6 +751,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             BottomSelectButton(
               icon: const Icon(Symbols.remove_done_rounded),
               tooltip: l10n.mark_as_unread,
+              label: ko ? '안 읽음' : 'Unread', // GLITCH
               onPressed: () {
                 ref
                     .read(
@@ -762,6 +767,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             BottomSelectButton(
               icon: const Icon(Symbols.swap_horiz_rounded),
               tooltip: l10n.migrate,
+              label: ko ? '소스 이전' : 'Migrate', // GLITCH
               onPressed: () {
                 final List<Manga> bulkMangas = mangaIds
                     .map((id) => mangaRepository.getById(id))
@@ -778,6 +784,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
             BottomSelectButton(
               icon: const Icon(Symbols.delete_rounded),
               tooltip: l10n.delete,
+              label: l10n.delete, // GLITCH
               onPressed: () => showDeleteMangaDialog(
                 context: context,
                 ref: ref,

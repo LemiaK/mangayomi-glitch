@@ -1,3 +1,4 @@
+import 'package:mangayomi/glitch/utils/locale_glitch.dart'; // GLITCH
 import 'package:mangayomi/glitch/modules/reader_common/page_translate_settings_glitch.dart'; // GLITCH
 import 'package:material_ui/material_ui.dart';
 import 'package:shiori/shiori.dart';
@@ -6,7 +7,6 @@ import 'package:mangayomi/models/chapter.dart';
 import 'package:mangayomi/models/manga.dart';
 import 'package:mangayomi/modules/manga/detail/providers/state_providers.dart';
 import 'package:mangayomi/modules/manga/detail/widgets/download_quick_menu.dart';
-import 'package:mangayomi/modules/more/categories/providers/isar_providers.dart';
 import 'package:mangayomi/modules/widgets/tv_menu.dart';
 import 'package:mangayomi/providers/l10n_providers.dart';
 import 'package:mangayomi/utils/platform_utils.dart';
@@ -55,13 +55,7 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
         : 'Translation settings'; // GLITCH
     final isLongPressed = ref.watch(isLongPressedStateProvider);
     final chapterList = ref.watch(chaptersListStateProvider);
-    final checkCategoryList =
-        ref
-            .watch(getMangaCategorieStreamProvider(itemType: itemType))
-            .asData
-            ?.value
-            .isNotEmpty ??
-        false;
+    final shelfLabel = context.koGlitch ? '책장 옮기기' : 'Move to shelf'; // GLITCH
     final isNotFiltering = ref.watch(
       chapterFilterResultStateProvider(manga: manga),
     );
@@ -187,8 +181,7 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                       if (itemType != ItemType.anime)
                         (translationLabel, 7), // GLITCH
                       if (!isLocalArchive) (l10n.refresh, 0),
-                      if (manga.favorite! && checkCategoryList)
-                        (l10n.set_categories, 1),
+                      if (manga.favorite!) (shelfLabel, 1), // GLITCH
                       if (!isLocalArchive) (l10n.share, 2),
                       (l10n.migrate, 3),
                       (l10n.mass_migration_title, 6),
@@ -234,9 +227,9 @@ class DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
                         icon: Symbols.refresh_rounded,
                         onSelected: () => onOverflowAction(0),
                       ),
-                    if (manga.favorite! && checkCategoryList)
+                    if (manga.favorite!) // GLITCH
                       ShioriMenuItem(
-                        label: l10n.set_categories,
+                        label: shelfLabel, // GLITCH
                         icon: Symbols.label_rounded,
                         onSelected: () => onOverflowAction(1),
                       ),

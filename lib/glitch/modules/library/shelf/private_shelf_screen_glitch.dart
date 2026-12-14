@@ -167,8 +167,8 @@ class _PrivateShelfScreenGlitchState
               ? '시크릿 책장이 비어 있습니다'
               : 'The secret shelf is empty',
           message: context.koGlitch
-              ? '보관함에 추가할 때 "시크릿 책장"을 고르면 여기에 담깁니다.'
-              : 'Choose "Secret shelf" when adding a work to the library.',
+              ? '보관함에서 작품을 길게 누르고 "책장"을 고르면 여기로 옮길 수 있습니다.'
+              : 'Long-press a work in the library and choose "Shelf" to move it here.',
         );
       }
       return ShelfGridGlitch(

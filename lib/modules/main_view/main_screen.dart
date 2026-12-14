@@ -282,7 +282,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
                                 )
                               : widget.child,
                         ),
-                        bottomNavigationBar: prefersNavRail
+                        // GLITCH: an empty bar here would take the system bar's
+                        // inset away from the selection bar.
+                        bottomNavigationBar: prefersNavRail || isLongPressed // GLITCH
                             ? null
                             : MainMobileBottomNavigation(
                                 isLongPressed: isLongPressed,

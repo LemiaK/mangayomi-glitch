@@ -134,13 +134,29 @@ class _ShelfPickerGlitchState extends ConsumerState<ShelfPickerGlitch> {
         return;
       }
     }
-    final message = _savedMessage(ko);
+    await _commit(
+      () => _secret
+          ? putOnPrivateShelfGlitch(widget.works, widget.itemType)
+          : putOnShelvesGlitch(widget.works, widget.itemType, _selected),
+      _savedMessage(ko),
+    );
+  }
+
+  Future<void> _takeOut() async {
+    setState(() => _saving = true);
+    await _commit(
+      () => mangaRepository.save(
+        widget.works.single
+          ..favorite = false
+          ..dateAdded = 0,
+      ),
+      context.koGlitch ? '보관함에서 뺐습니다' : 'Removed from the library',
+    );
+  }
+
+  Future<void> _commit(Future<void> Function() write, String message) async {
     try {
-      if (_secret) {
-        await putOnPrivateShelfGlitch(widget.works, widget.itemType);
-      } else {
-        await putOnShelvesGlitch(widget.works, widget.itemType, _selected);
-      }
+      await write();
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -172,6 +188,7 @@ class _ShelfPickerGlitchState extends ConsumerState<ShelfPickerGlitch> {
   Widget build(BuildContext context) {
     final tokens = context.shiori;
     final ko = context.koGlitch;
+    final error = Theme.of(context).colorScheme.error;
     final locked =
         ref.watch(privateShelfNeedsUnlockProviderGlitch).value ?? true;
     return Column(
@@ -258,6 +275,21 @@ class _ShelfPickerGlitchState extends ConsumerState<ShelfPickerGlitch> {
                         Navigator.pop(context);
                       },
                     ),
+                    if (_inLibrary && !widget.bulk)
+                      ListTile(
+                        leading: SizedBox(
+                          width: _Covers.width,
+                          child: ShioriIcon(
+                            Symbols.heart_minus_rounded,
+                            color: error,
+                          ),
+                        ),
+                        title: Text(
+                          ko ? '보관함에서 빼기' : 'Remove from library',
+                          style: TextStyle(color: error),
+                        ),
+                        onTap: _saving ? null : _takeOut,
+                      ),
                   ],
                 );
               },

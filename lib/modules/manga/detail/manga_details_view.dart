@@ -221,15 +221,8 @@ class _MangaDetailsViewState extends ConsumerState<MangaDetailsView> {
                 icon: Symbols.favorite_rounded,
                 label: l10n.in_library,
                 active: true,
-                onPressed: () async {
-                  final model = widget.manga;
-                  model.favorite = false;
-                  model.dateAdded = 0;
-                  await mangaRepository.save(model);
-                },
-                // As in Mihon: a tap takes it out, a long press keeps it and
-                // changes its categories.
-                onLongPress: () => showCategorySelectionDialog(
+                // GLITCH: a tap opens the shelves, which also take it out.
+                onPressed: () => showCategorySelectionDialog( // GLITCH
                   context: context,
                   ref: ref,
                   itemType: widget.manga.itemType,

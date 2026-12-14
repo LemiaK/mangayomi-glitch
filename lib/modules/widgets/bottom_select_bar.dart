@@ -18,10 +18,11 @@ class BottomSelectBar extends StatelessWidget {
     final tokens = context.shiori;
     final c = tokens.color;
     final height = tokens.density.rowHeight + ShioriSpace.s16;
+    final inset = MediaQuery.paddingOf(context).bottom; // GLITCH: the system navigation bar
     return AnimatedContainer(
       curve: ShioriMotion.standardCurve,
       duration: ShioriMotion.of(context, ShioriMotion.standard),
-      height: isVisible ? height : 0,
+      height: isVisible ? height + inset : 0, // GLITCH
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -51,12 +52,14 @@ class BottomSelectButton extends StatelessWidget {
 
   /// Names the action for screen readers and on hover.
   final String? tooltip;
+  final String? label; // GLITCH: shown under the icon
 
   const BottomSelectButton({
     super.key,
     required this.icon,
     required this.onPressed,
     this.tooltip,
+    this.label, // GLITCH
   });
 
   @override
@@ -67,7 +70,15 @@ class BottomSelectButton extends StatelessWidget {
         tooltip: tooltip,
         onPressed: onPressed,
         color: c.fg,
-        icon: icon,
+        icon: label == null // GLITCH
+            ? icon
+            : Column( // GLITCH
+                mainAxisSize: MainAxisSize.min, // GLITCH
+                children: [ // GLITCH
+                  icon, // GLITCH
+                  Text(label!, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.shiori.text.meta.copyWith(color: c.fg)), // GLITCH
+                ], // GLITCH
+              ), // GLITCH
         style: IconButton.styleFrom(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ShioriShape.card),
